@@ -57,7 +57,7 @@ jobs:
           test "$(stat -f%z models/rvm_mobilenetv3_fp32.onnx)" -gt 10000000
           shasum -a 256 models/rvm_mobilenetv3_fp32.onnx
 
-      - name: Run unit tests and real RVM inference test
+      - name: Run tests including AI-resolution speed modes
         run: python -m pytest -q
 
       - name: Build standalone application
