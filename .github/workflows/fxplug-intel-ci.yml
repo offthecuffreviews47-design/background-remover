@@ -51,6 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           bash -n fxplug/NOCTURNEFX/build-intel.sh
+          bash -n fxplug/NOCTURNEFX/package-intel.sh
+          grep -q 'pkgbuild' fxplug/NOCTURNEFX/package-intel.sh
+          grep -q '@rpath/FxPlug.framework/Versions/A/FxPlug' fxplug/NOCTURNEFX/build-intel.sh
+          grep -q 'NOCTURNEFXService.pluginkit' fxplug/NOCTURNEFX/package-intel.sh
           grep -q 'NOCTURNEFXService.pluginkit' fxplug/NOCTURNEFX/build-intel.sh
           grep -q 'Contents/Frameworks/FxPlug.framework' fxplug/NOCTURNEFX/build-intel.sh
           grep -q 'Contents/Frameworks/PluginManager.framework' fxplug/NOCTURNEFX/build-intel.sh
