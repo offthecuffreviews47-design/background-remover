@@ -28,6 +28,8 @@ jobs:
           architecture: "x64"
           cache: "pip"
       - name: Install dependencies
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.0"
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e . pytest
@@ -38,7 +40,11 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "13.0"
         run: |
           python -m pip install pyinstaller
-          pyinstaller --noconfirm --clean --windowed --name "NOCTURNE Background Remover"             --collect-all rembg --collect-all onnxruntime --collect-all PySide6             --collect-all imageio_ffmpeg src/launcher.py
+          pyinstaller --noconfirm --clean --windowed \
+            --name "NOCTURNE Background Remover" \
+            --collect-all rembg --collect-all onnxruntime \
+            --collect-all PySide6 --collect-all imageio_ffmpeg \
+            src/launcher.py
       - name: Upload application bundle
         uses: actions/upload-artifact@v4
         with:
