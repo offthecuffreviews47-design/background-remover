@@ -29,10 +29,17 @@ fi
 sudo /usr/sbin/installer -pkg "$PKG" -target /
 
 echo "===== 4/4 VERIFY USER REGISTRATION ====="
-/usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID" || {
+if ! /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID"; then
   echo "NOCTURNE FX is not present in this user's FxPlug registration list." >&2
+  echo "===== POSTINSTALL DIAGNOSTICS =====" >&2
+  if [[ -f /var/log/nocturne-fx-install.log ]]; then
+    sudo /bin/cat /var/log/nocturne-fx-install.log >&2
+  else
+    echo "No postinstall log was created." >&2
+  fi
+  echo "===== END DIAGNOSTICS =====" >&2
   exit 21
-}
+fi
 
 echo
 echo "SUCCESS: NOCTURNE FX is registered with macOS PlugInKit."
