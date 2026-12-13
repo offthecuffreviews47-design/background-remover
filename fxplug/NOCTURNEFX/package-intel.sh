@@ -9,6 +9,7 @@ SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 SERVICE_BIN="$SERVICE/Contents/MacOS/NOCTURNEFXService"
 STAGE="$OUT_DIR/pkg-root"
 SCRIPTS="$OUT_DIR/pkg-scripts"
+COMPONENTS="$OUT_DIR/pkg-components.plist"
 
 if [[ ! -d "$APP" || ! -x "$SERVICE_BIN" ]]; then
   echo "Built NOCTURNE FX app/service not found: $APP" >&2
@@ -31,7 +32,7 @@ fi
 printf '%s\n' "$LINKS" | grep -q '@rpath/FxPlug.framework/Versions/A/FxPlug'
 printf '%s\n' "$LINKS" | grep -q '@rpath/PluginManager.framework/Versions/B/PluginManager'
 
-rm -rf "$STAGE" "$SCRIPTS"
+rm -rf "$STAGE" "$SCRIPTS" "$COMPONENTS"
 mkdir -p "$STAGE/Applications" "$SCRIPTS"
 ditto "$APP" "$STAGE/Applications/NOCTURNE FX.app"
 
@@ -77,8 +78,26 @@ exit 0
 POSTINSTALL
 chmod 755 "$SCRIPTS/postinstall"
 
+# pkgbuild detects .app, .pluginkit and framework bundles as relocatable
+# components by default. Installer can then silently relocate/skip a nested
+# bundle, leaving the receipt populated while the expected /Applications path
+# is empty. Analyze the payload and explicitly disable bundle relocation.
+pkgbuild --analyze --root "$STAGE" "$COMPONENTS"
+i=0
+while /usr/libexec/PlistBuddy -c "Print :$i:RootRelativeBundlePath" "$COMPONENTS" >/dev/null 2>&1; do
+  bundle_path="$(/usr/libexec/PlistBuddy -c "Print :$i:RootRelativeBundlePath" "$COMPONENTS")"
+  echo "Disabling Installer relocation for bundle: $bundle_path"
+  /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$COMPONENTS"
+  i=$((i + 1))
+done
+if [[ "$i" -lt 1 ]]; then
+  echo "pkgbuild did not identify any bundle components; refusing ambiguous package." >&2
+  exit 4
+fi
+
 pkgbuild \
   --root "$STAGE" \
+  --component-plist "$COMPONENTS" \
   --scripts "$SCRIPTS" \
   --install-location / \
   --identifier com.nocturnefx.backgroundremover.installer \
