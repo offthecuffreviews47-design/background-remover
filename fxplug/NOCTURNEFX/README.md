@@ -30,6 +30,7 @@ SDK/frameworks. It does not invoke `xcodebuild` or require the Xcode application
 ```bash
 cd /path/to/background-remover
 bash fxplug/NOCTURNEFX/build-intel.sh
+bash fxplug/NOCTURNEFX/package-intel.sh
 ```
 
 Optional deployment target override:
@@ -38,7 +39,10 @@ Optional deployment target override:
 MACOSX_DEPLOYMENT_TARGET=13.7 bash fxplug/NOCTURNEFX/build-intel.sh
 ```
 
-The output is written to `build/fxplug-intel/NOCTURNE FX.app`. The FxPlug service is
+The app is written to `build/fxplug-intel/NOCTURNE FX.app`. The second command creates
+`build/fxplug-intel/NOCTURNE-FX-Intel.pkg`, an installer that places the wrapper
+app in `/Applications`. The package script checks the Intel executable, embedded
+frameworks, and runtime framework paths before building the installer. The FxPlug service is
 packaged as `Contents/PlugIns/NOCTURNEFXService.pluginkit`; the FxPlug and
 PluginManager frameworks are embedded in that service bundle.
 
@@ -50,10 +54,12 @@ Motion-authored Final Cut Effect template. Apple's documented workflow uses
 Motion to create and publish that template. The final release still needs:
 
 1. Compile the service on the target Intel Mac against the installed FxPlug SDK.
-2. Validate the XPC service registration and FxPlug discovery in Motion.
-3. Author and package the Final Cut Pro Effect template that references this
+2. Build and install the Intel component package; launch the wrapper app once to
+   register the FxPlug service with PlugInKit.
+3. Validate FxPlug discovery and rendering in Motion.
+4. Author and package the Final Cut Pro Effect template that references this
    plug-in, with the desired published controls.
-4. Install and test in Final Cut Pro 10.8.1 on macOS 13.7.
+5. Install and test in Final Cut Pro 10.8.1 on macOS 13.7.
 
 The GitHub-hosted CI runner does not include Apple's FxPlug SDK. The licensed
 SDK is not copied into this repository or uploaded to GitHub. The standalone
