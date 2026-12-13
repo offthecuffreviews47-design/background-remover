@@ -1,0 +1,86 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SDK_ROOT="${FXPLUG_SDK_ROOT:-/Library/Developer/SDKs/FxPlug.sdk}"
+FX_FRAMEWORKS="${FXPLUG_FRAMEWORKS_ROOT:-/Library/Developer/Frameworks}"
+MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
+DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
+OUT="${1:-$ROOT/build/fxplug-intel}"
+APP="$OUT/NOCTURNE FX.app"
+SERVICE="$APP/Contents/XPCServices/NOCTURNEFXService.xpc"
+HEADERS="$SDK_ROOT/Library/Frameworks/FxPlug.framework/Versions/A/Headers"
+PLUGINMANAGER_HEADERS="$SDK_ROOT/Library/Frameworks/PluginManager.framework/Versions/B/Headers"
+
+if [[ ! -d "$SDK_ROOT" || ! -d "$FX_FRAMEWORKS/FxPlug.framework" || ! -d "$FX_FRAMEWORKS/PluginManager.framework" ]]; then
+  echo "FxPlug SDK/frameworks are missing. Expected SDK at $SDK_ROOT" >&2
+  exit 2
+fi
+
+mkdir -p "$SERVICE/Contents/MacOS"
+mkdir -p "$SERVICE/Contents/Resources"
+
+COMMON_FLAGS=(
+  -arch x86_64
+  -mmacosx-version-min="$DEPLOYMENT_TARGET"
+  -isysroot "$MACOS_SDK"
+  -fobjc-arc
+  -O2
+  -DNDEBUG
+  -F"$SDK_ROOT/Library/Frameworks"
+  -F"$FX_FRAMEWORKS"
+  -I"$HEADERS"
+  -I"$PLUGINMANAGER_HEADERS"
+)
+
+clang "${COMMON_FLAGS[@]}" -c "$ROOT/fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m" \
+  -o "$OUT/NOCTURNEFXPlugIn.o"
+clang "${COMMON_FLAGS[@]}" -c "$ROOT/fxplug/NOCTURNEFX/main.m" \
+  -o "$OUT/main.o"
+
+clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_SDK" \
+  "$OUT/main.o" "$OUT/NOCTURNEFXPlugIn.o" \
+  "$FX_FRAMEWORKS/FxPlug.framework/Versions/A/FxPlug" \
+  "$FX_FRAMEWORKS/PluginManager.framework/Versions/B/PluginManager" \
+  -framework Foundation -framework AppKit -framework Vision -framework CoreImage \
+  -framework CoreVideo -framework IOSurface -framework ImageIO -framework CoreGraphics \
+  -o "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+
+cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist"
+
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>NOCTURNEFXHost</string>
+  <key>CFBundleIdentifier</key><string>com.nocturnefx.backgroundremover</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>NOCTURNE FX</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>$DEPLOYMENT_TARGET</string>
+  <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+
+cat > "$OUT/host-main.m" <<'HOST'
+#import <AppKit/AppKit.h>
+int main(int argc, const char *argv[]) {
+    @autoreleasepool {
+        return NSApplicationMain(argc, argv);
+    }
+}
+HOST
+
+clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_SDK" \
+  -fobjc-arc -framework Foundation -framework AppKit "$OUT/host-main.m" \
+  -o "$APP/Contents/MacOS/NOCTURNEFXHost"
+
+echo "Built Intel FxPlug service bundle:"
+echo "$SERVICE"
+file "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+otool -L "$SERVICE/Contents/MacOS/NOCTURNEFXService"
