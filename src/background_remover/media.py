@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator
 
+import cv2
 import imageio_ffmpeg
 import numpy as np
-from PIL import Image, ImageFilter
 
 from .matting import RobustVideoMatting, composite_frame
 
@@ -76,14 +76,28 @@ def decoded_frames(path: str, info: VideoInfo, stop: threading.Event) -> Iterato
 
 
 class VideoProcessor:
-    """Streaming video pipeline using RVM's recurrent temporal memory."""
+    """Streaming RVM pipeline with selectable AI working resolution."""
+
+    QUALITY_LIMITS = {"fast": 720, "balanced": 1080, "detail": 0}
 
     def __init__(self):
         self.matter = RobustVideoMatting()
 
+    @classmethod
+    def processing_size(cls, width: int, height: int, quality: str) -> tuple[int, int]:
+        limit = cls.QUALITY_LIMITS.get(quality, 720)
+        longest = max(width, height)
+        if not limit or longest <= limit:
+            return width, height
+        scale = limit / float(longest)
+        # Keep dimensions even for predictable video/model tensor shapes.
+        return max(2, int(width * scale) // 2 * 2), max(2, int(height * scale) // 2 * 2)
+
     def process(self, source: str, destination: str, mode: str,
-                progress: Callable[[int], None], stop: threading.Event) -> None:
+                progress: Callable[[int], None], stop: threading.Event,
+                quality: str = "fast") -> None:
         info = probe_video(source)
+        ai_width, ai_height = self.processing_size(info.width, info.height, quality)
         destination_path = Path(destination)
         destination_path.parent.mkdir(parents=True, exist_ok=True)
         silent_video = str(destination_path.with_name(
@@ -109,20 +123,27 @@ class VideoProcessor:
             for frame in decoded_frames(source, info, stop):
                 if stop.is_set():
                     break
-                foreground, alpha = self.matter.process(frame)
+                if (ai_width, ai_height) != (info.width, info.height):
+                    ai_frame = cv2.resize(frame, (ai_width, ai_height), interpolation=cv2.INTER_AREA)
+                else:
+                    ai_frame = frame
+                foreground, alpha = self.matter.process(ai_frame)
+                if (ai_width, ai_height) != (info.width, info.height):
+                    foreground = cv2.resize(
+                        foreground, (info.width, info.height), interpolation=cv2.INTER_LINEAR
+                    )
+                    alpha = cv2.resize(
+                        alpha, (info.width, info.height), interpolation=cv2.INTER_LINEAR
+                    )
                 if transparent:
                     output = composite_frame(frame, foreground, alpha, True)
                 else:
-                    original = Image.fromarray(frame, "RGB")
                     radius = max(8, min(info.width, info.height) // 35)
-                    blurred = np.asarray(
-                        original.filter(ImageFilter.GaussianBlur(radius=radius)),
-                        dtype=np.uint8,
-                    )
+                    blurred = cv2.GaussianBlur(frame, (0, 0), sigmaX=radius)
                     output = composite_frame(
                         frame, foreground, alpha, False, blurred_background=blurred
                     )
-                process.stdin.write(output.tobytes())
+                process.stdin.write(np.ascontiguousarray(output).tobytes())
                 count += 1
                 if frame_count:
                     progress(min(99, int(count * 100 / frame_count)))
