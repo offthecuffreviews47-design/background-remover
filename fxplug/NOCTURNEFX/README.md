@@ -1,66 +1,59 @@
 # NOCTURNE FX native FxPlug target
 
-This directory contains the first native FxPlug 4 host adapter for the NOCTURNE
-background-removal engine.
+This directory contains the native FxPlug 4 service and the packaging workflow for
+the Final Cut Pro effect.
 
-## Current implementation
+## Intel build
 
-- FxPlug 4 XPC service entry point using `FxPrincipal`.
-- `FxTileableEffect` implementation based on Apple's installed FxPlug 4 template.
-- Intel x86_64 build targeting macOS 13.0 or later (the product target is macOS 13.7).
-- Vision person segmentation from the source IOSurface.
-- Core Image alpha compositing to the destination IOSurface.
-- Inspector control for matte quality (Fast / Balanced / Accurate).
-- Full-frame rendering is requested because independent tiles cannot produce a
-  consistent person segmentation matte.
-
-
-## FxPlug 4 bundle layout
-
-The build script places the XPC service at
-`NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit`, inside the
-wrapper application. This is the two-layer FxPlug 4 layout (wrapper app plus
-XPC service); the older `Contents/XPCServices` location is not used.
-
-## Build on the Intel development Mac
-
-The script uses the installed Command Line Tools compiler and the local FxPlug
-SDK/frameworks. It does not invoke `xcodebuild` or require the Xcode application.
+The build script uses the installed Command Line Tools compiler and local FxPlug
+SDK/frameworks. It does not invoke `xcodebuild`.
 
 ```bash
-cd /path/to/background-remover
 bash fxplug/NOCTURNEFX/build-intel.sh
+```
+
+## One-time Motion template authoring
+
+Final Cut Pro does not list a bare FxPlug service as a browser effect. Apple
+requires the plug-in to be included in a published Motion Final Cut Effect
+template. This is a one-time developer packaging step; end users will not need
+Motion installed.
+
+1. Launch Motion 5.8.
+2. Create a new **Final Cut Effect** project.
+3. In Motion's Library, locate **NOCTURNE FX – Background Remover** under Filters
+   (the FxPlug service must be registered and discoverable).
+4. Apply it to the **Effect Source** placeholder.
+5. Save/publish the template with category **NOCTURNE FX** and name **NOCTURNE FX**.
+6. Confirm Motion created:
+   `~/Movies/Motion Templates/Effects/NOCTURNE FX/NOCTURNE FX/NOCTURNE FX.moef`.
+
+The published folder should also contain Motion's preview assets and any Media
+folder created by Motion. Do not hand-create or edit the .moef project file.
+
+## Build the complete installer
+
+After publishing the Motion template:
+
+```bash
 bash fxplug/NOCTURNEFX/package-intel.sh
 ```
 
-Optional deployment target override:
+The script validates the Intel service and embedded frameworks, requires the
+actual Motion-authored `.moef` file, and builds
+`build/fxplug-intel/NOCTURNE-FX-Intel.pkg`. The installer places the app in
+`/Applications` and the template in the system-wide Final Cut Pro Effects
+Templates folder.
 
-```bash
-MACOSX_DEPLOYMENT_TARGET=13.7 bash fxplug/NOCTURNEFX/build-intel.sh
-```
+If Motion saved the template elsewhere, set `NOCTURNE_MOTION_TEMPLATE` to the
+published template folder before running the packaging script.
 
-The app is written to `build/fxplug-intel/NOCTURNE FX.app`. The second command creates
-`build/fxplug-intel/NOCTURNE-FX-Intel.pkg`, an installer that places the wrapper
-app in `/Applications`. The package script checks the Intel executable, embedded
-frameworks, and runtime framework paths before building the installer. The FxPlug service is
-packaged as `Contents/PlugIns/NOCTURNEFXService.pluginkit`; the FxPlug and
-PluginManager frameworks are embedded in that service bundle.
+## Current limitations / validation gates
 
-## Important release gates
-
-This is the native XPC service build stage, not yet a finished Final Cut Pro
-effect installer. Final Cut Pro requires the FxPlug service to be wrapped by a
-Motion-authored Final Cut Effect template. Apple's documented workflow uses
-Motion to create and publish that template. The final release still needs:
-
-1. Compile the service on the target Intel Mac against the installed FxPlug SDK.
-2. Build and install the Intel component package; launch the wrapper app once to
-   register the FxPlug service with PlugInKit.
-3. Validate FxPlug discovery and rendering in Motion.
-4. Author and package the Final Cut Pro Effect template that references this
-   plug-in, with the desired published controls.
-5. Install and test in Final Cut Pro 10.8.1 on macOS 13.7.
-
-The GitHub-hosted CI runner does not include Apple's FxPlug SDK. The licensed
-SDK is not copied into this repository or uploaded to GitHub. The standalone
-application workflow remains separate from this native plugin target.
+- The FxPlug service currently performs Vision person segmentation and alpha
+  cutout, with Fast / Balanced / Accurate matte quality.
+- Background replacement, edge refinement, and the full intended inspector
+  controls are not implemented yet.
+- The complete package still requires validation in Final Cut Pro 10.8.1 on
+  Intel macOS 13.7. A successful package build is not proof of host discovery
+  or correct rendering.
