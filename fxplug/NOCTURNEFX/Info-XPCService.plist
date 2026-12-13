@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleDisplayName</key><string>NOCTURNE FX XPC Service</string>
+    <key>CFBundleExecutable</key><string>NOCTURNEFXService</string>
+    <key>CFBundleIdentifier</key><string>com.nocturnefx.backgroundremover.xpc</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>NOCTURNEFXService</string>
+    <key>CFBundlePackageType</key><string>XPC!</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>PlugInKit</key>
+    <dict>
+        <key>Attributes</key>
+        <dict>
+            <key>com.apple.protocol</key><string>FxPlug</string>
+            <key>com.apple.version</key><string>1.1</string>
+        </dict>
+        <key>PrincipalClass</key><string>FxPrincipal</string>
+        <key>Protocol</key><string>PROXPCProtocol</string>
+        <key>Subsystems</key>
+        <array><string>NSViewService_PKSubsystem</string></array>
+    </dict>
+    <key>ProPlugDictionaryVersion</key><string>1.0</string>
+    <key>ProPlugDynamicRegistration</key><false/>
+    <key>ProPlugPlugInGroupList</key>
+    <array>
+        <dict>
+            <key>groupName</key><string>NOCTURNE FX</string>
+            <key>uuid</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
+        </dict>
+    </array>
+    <key>ProPlugPlugInList</key>
+    <array>
+        <dict>
+            <key>className</key><string>NOCTURNEFXPlugIn</string>
+            <key>displayName</key><string>NOCTURNE FX::Background Remover</string>
+            <key>group</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
+            <key>infoString</key><string>NOCTURNE FX::AI person cutout with transparent output</string>
+            <key>protocolNames</key>
+            <array><string>FxFilter</string></array>
+            <key>uuid</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
+            <key>version</key><string>1.0</string>
+        </dict>
+    </array>
+    <key>XPCService</key>
+    <dict>
+        <key>ServiceType</key><string>Application</string>
+        <key>JoinExistingSession</key><true/>
+        <key>RunLoopType</key><string>_NSApplicationMain</string>
+        <key>_AdditionalSubServices</key>
+        <dict><key>viewbridge</key><true/></dict>
+    </dict>
+</dict>
+</plist>
