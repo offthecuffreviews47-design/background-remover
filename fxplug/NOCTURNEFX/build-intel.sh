@@ -59,8 +59,20 @@ cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist
 
 # Embed the Apple FxPlug frameworks so the installed plug-in does not depend
 # on the developer SDK/framework locations.
- ditto "$FX_FRAMEWORKS/FxPlug.framework" "$SERVICE/Contents/Frameworks/FxPlug.framework"
- ditto "$FX_FRAMEWORKS/PluginManager.framework" "$SERVICE/Contents/Frameworks/PluginManager.framework"
+ditto "$FX_FRAMEWORKS/FxPlug.framework" "$SERVICE/Contents/Frameworks/FxPlug.framework"
+ditto "$FX_FRAMEWORKS/PluginManager.framework" "$SERVICE/Contents/Frameworks/PluginManager.framework"
+
+# Rewrite the developer-machine framework install names to the embedded copies.
+install_name_tool -id "@rpath/FxPlug.framework/Versions/A/FxPlug" \
+  "$SERVICE/Contents/Frameworks/FxPlug.framework/Versions/A/FxPlug"
+install_name_tool -id "@rpath/PluginManager.framework/Versions/B/PluginManager" \
+  "$SERVICE/Contents/Frameworks/PluginManager.framework/Versions/B/PluginManager"
+install_name_tool -change "$FX_FRAMEWORKS/FxPlug.framework/Versions/A/FxPlug" \
+  "@rpath/FxPlug.framework/Versions/A/FxPlug" \
+  "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+install_name_tool -change "$FX_FRAMEWORKS/PluginManager.framework/Versions/B/PluginManager" \
+  "@rpath/PluginManager.framework/Versions/B/PluginManager" \
+  "$SERVICE/Contents/MacOS/NOCTURNEFXService"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
