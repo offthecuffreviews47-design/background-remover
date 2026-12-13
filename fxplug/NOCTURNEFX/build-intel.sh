@@ -8,7 +8,7 @@ MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
 OUT="${1:-$ROOT/build/fxplug-intel}"
 APP="$OUT/NOCTURNE FX.app"
-SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.xpc"
+SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 
 mkdir -p "$OUT"
 HEADERS="$SDK_ROOT/Library/Frameworks/FxPlug.framework/Versions/A/Headers"
@@ -25,7 +25,7 @@ mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/PlugIns"
 mkdir -p "$SERVICE/Contents/MacOS"
-mkdir -p "$SERVICE/Contents/Resources"
+mkdir -p "$SERVICE/Contents/Resources"\nmkdir -p "$SERVICE/Contents/Frameworks"
 
 COMMON_FLAGS=(
   -arch x86_64
@@ -53,7 +53,7 @@ clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_S
   -framework CoreVideo -framework IOSurface -framework ImageIO -framework CoreGraphics \
   -o "$SERVICE/Contents/MacOS/NOCTURNEFXService"
 
-cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist"
+cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist"\n\n# Embed the Apple FxPlug frameworks so the installed plug-in does not depend\n# on the developer SDK/framework locations.\n ditto "$FX_FRAMEWORKS/FxPlug.framework" "$SERVICE/Contents/Frameworks/FxPlug.framework"\n ditto "$FX_FRAMEWORKS/PluginManager.framework" "$SERVICE/Contents/Frameworks/PluginManager.framework"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -93,7 +93,7 @@ clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_S
 /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist" >/dev/null
 plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
 
-echo "Built Intel FxPlug service bundle:"
+echo "Built Intel FxPlug PlugInKit bundle:"
 echo "$SERVICE"
 file "$SERVICE/Contents/MacOS/NOCTURNEFXService"
-otool -L "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+otool -L "$SERVICE/Contents/MacOS/NOCTURNEFXService"\n\necho "Embedded frameworks:"\nfind "$SERVICE/Contents/Frameworks" -maxdepth 2 -name "*.framework" -print\n\necho "Wrapper app:"\necho "$APP"
