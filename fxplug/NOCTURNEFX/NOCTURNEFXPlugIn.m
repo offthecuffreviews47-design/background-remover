@@ -144,8 +144,8 @@ static CIContext *NOCTURNEImageContext(void) {
         return NO;
     }
 
-    IOSurfaceRef sourceSurface = sourceImages[0].ioSurface;
-    IOSurfaceRef destinationSurface = destinationImage.ioSurface;
+    IOSurfaceRef sourceSurface = (__bridge IOSurfaceRef)sourceImages[0].ioSurface;
+    IOSurfaceRef destinationSurface = (__bridge IOSurfaceRef)destinationImage.ioSurface;
     if (!sourceSurface || !destinationSurface) {
         if (outError) *outError = NOCTURNEError(kFxError_InvalidParameter,
                                                 @"NOCTURNE received an invalid image surface.");
@@ -165,10 +165,12 @@ static CIContext *NOCTURNEImageContext(void) {
         request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelBalanced;
     }
 
+    // FxImageTile exposes IOSurface as an Objective-C object. Vision's
+    // supported CIImage initializer avoids relying on an unavailable
+    // VNImageRequestHandler IOSurface initializer in the macOS 13 SDK.
+    CIImage *visionInput = [CIImage imageWithIOSurface:sourceSurface];
     VNImageRequestHandler *handler =
-        [[VNImageRequestHandler alloc] initWithIOSurface:sourceSurface
-                                             orientation:kCGImagePropertyOrientationUp
-                                                 options:@{}];
+        [[VNImageRequestHandler alloc] initWithCIImage:visionInput options:@{}];
     NSError *visionError = nil;
     if (![handler performRequests:@[request] error:&visionError]) {
         if (outError) *outError = NOCTURNEError(kFxError_ThirdPartyDeveloperStart + 21,
