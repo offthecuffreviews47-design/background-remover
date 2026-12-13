@@ -1,0 +1,136 @@
+name: NOCTURNE Standalone macOS Intel
+
+on:
+  push:
+    branches:
+      - standalone-only
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "nocturne_launcher.py"
+      - ".github/workflows/standalone-intel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturne-standalone-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify Intel standalone app
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+          cache: pip
+
+      - name: Verify Intel runner
+        run: |
+          test "$(uname -m)" = "x86_64"
+          python -c "import platform; assert platform.machine() == 'x86_64'"
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install "pyinstaller==6.11.1" pytest
+
+      - name: Download official RVM MobileNetV3 ONNX model
+        run: |
+          mkdir -p models
+          curl --fail --location --retry 3 \
+            "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx" \
+            --output models/rvm_mobilenetv3_fp32.onnx
+          test "$(stat -f%z models/rvm_mobilenetv3_fp32.onnx)" -gt 10000000
+          shasum -a 256 models/rvm_mobilenetv3_fp32.onnx
+
+      - name: Run unit tests and real RVM inference test
+        run: python -m pytest -q
+
+      - name: Build standalone application
+        run: |
+          python -m PyInstaller \
+            --noconfirm --clean --windowed \
+            --name "NOCTURNE Background Remover" \
+            --osx-bundle-identifier "com.nocturne.backgroundremover" \
+            --add-data "models:models" \
+            --collect-all onnxruntime \
+            --collect-all imageio_ffmpeg \
+            --exclude-module matplotlib \
+            --exclude-module pandas \
+            --exclude-module IPython \
+            --exclude-module notebook \
+            --exclude-module jupyter \
+            --exclude-module tkinter \
+            nocturne_launcher.py
+
+      - name: Verify Intel executable and bundled model
+        run: |
+          APP="dist/NOCTURNE Background Remover.app"
+          test -d "$APP"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist")"
+          lipo "$APP/Contents/MacOS/$EXECUTABLE" -verify_arch x86_64
+          find "$APP/Contents" -name "rvm_mobilenetv3_fp32.onnx" -size +10M | grep .
+          codesign --force --deep --sign - "$APP"
+
+      - name: Smoke-test packaged application startup
+        run: |
+          APP="dist/NOCTURNE Background Remover.app"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist")"
+          APP_EXECUTABLE="$APP/Contents/MacOS/$EXECUTABLE" python - <<'PY'
+          import os
+          import subprocess
+          env = os.environ.copy()
+          env["QT_QPA_PLATFORM"] = "offscreen"
+          proc = subprocess.Popen([env["APP_EXECUTABLE"]], env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+          try:
+              output, _ = proc.communicate(timeout=15)
+          except subprocess.TimeoutExpired:
+              proc.terminate()
+              try:
+                  proc.communicate(timeout=5)
+              except subprocess.TimeoutExpired:
+                  proc.kill()
+                  proc.communicate()
+              print("GUI process remained alive for 15 seconds.")
+          else:
+              print(output.decode("utf-8", "replace")[-5000:])
+              raise SystemExit(f"GUI startup failed with exit code {proc.returncode}")
+          PY
+
+      - name: Create Intel DMG and app ZIP
+        run: |
+          mkdir -p dmg-root
+          cp -R "dist/NOCTURNE Background Remover.app" dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname "NOCTURNE Background Remover" \
+            -srcfolder dmg-root -ov -format UDZO \
+            "dist/NOCTURNE-Background-Remover-macOS-Intel.dmg"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "dist/NOCTURNE Background Remover.app" \
+            "dist/NOCTURNE-Background-Remover-macOS-Intel-App.zip"
+
+      - name: Upload installable artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOCTURNE-Standalone-macOS-Intel
+          path: |
+            dist/NOCTURNE-Background-Remover-macOS-Intel.dmg
+            dist/NOCTURNE-Background-Remover-macOS-Intel-App.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
