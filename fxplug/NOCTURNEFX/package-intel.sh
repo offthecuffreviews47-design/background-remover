@@ -44,20 +44,25 @@ set -euo pipefail
 
 PLUGIN="/Applications/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
+CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console)"
 
 if [[ ! -d "$PLUGIN" ]]; then
   echo "NOCTURNE FxPlug service was not installed at: $PLUGIN" >&2
   exit 10
 fi
+if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "loginwindow" ]]; then
+  echo "No logged-in desktop user is available to register NOCTURNE FX." >&2
+  exit 12
+fi
 
-/usr/bin/pluginkit -a "$PLUGIN"
-/usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID" >/dev/null || {
-  echo "NOCTURNE FxPlug service did not register with PlugInKit." >&2
-  /usr/bin/pluginkit -m -v -p FxPlug >&2
+/usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/pluginkit -a "$PLUGIN"
+/usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID" >/dev/null || {
+  echo "NOCTURNE FxPlug service did not register for $CONSOLE_USER." >&2
+  /usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug >&2
   exit 11
 }
 
-echo "NOCTURNE FX registered with PlugInKit: $PLUGIN_UUID"
+echo "NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_UUID"
 exit 0
 POSTINSTALL
 chmod 755 "$SCRIPTS/postinstall"
