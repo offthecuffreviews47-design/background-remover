@@ -7,6 +7,14 @@ OUT="$ROOT/build/fxplug-intel"
 PKG="$OUT/NOCTURNE-FX-Intel.pkg"
 PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
 
+# Earlier installer/build attempts may leave root-owned files in this generated
+# directory. Remove only this dedicated build output before rebuilding.
+if [[ -d "$OUT" ]]; then
+  echo "Cleaning previous Intel build output (administrator permission may be requested)..."
+  sudo /bin/rm -rf "$OUT"
+fi
+mkdir -p "$OUT"
+
 echo "===== 1/4 BUILD INTEL FXPLUG ====="
 bash "$SCRIPT_DIR/build-intel.sh"
 
