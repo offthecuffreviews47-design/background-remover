@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+OUT="$ROOT/build/fxplug-intel"
+PKG="$OUT/NOCTURNE-FX-Intel.pkg"
+PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
+
+echo "===== 1/4 BUILD INTEL FXPLUG ====="
+bash "$SCRIPT_DIR/build-intel.sh"
+
+echo "===== 2/4 PACKAGE FXPLUG ====="
+bash "$SCRIPT_DIR/package-intel.sh"
+
+echo "===== 3/4 INSTALL AND REGISTER ====="
+if [[ ! -s "$PKG" ]]; then
+  echo "Installer package was not created: $PKG" >&2
+  exit 20
+fi
+sudo /usr/sbin/installer -pkg "$PKG" -target /
+
+echo "===== 4/4 VERIFY USER REGISTRATION ====="
+/usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID" || {
+  echo "NOCTURNE FX is not present in this user's FxPlug registration list." >&2
+  exit 21
+}
+
+echo
+echo "SUCCESS: NOCTURNE FX is registered with macOS PlugInKit."
+echo "Open Motion 5.8 and look in the Filters library for:"
+echo "  NOCTURNE FX: Background Remover"
+echo
+echo "Do not create a Final Cut Pro template yet. First confirm that the filter appears in Motion."
