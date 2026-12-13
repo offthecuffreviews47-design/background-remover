@@ -38,12 +38,12 @@
         <dict>
             <key>className</key><string>NOCTURNEFXPlugIn</string>
             <key>displayName</key><string>NOCTURNE FX::Background Remover</string>
-            <key>group</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
-            <key>infoString</key><string>NOCTURNE FX::AI person cutout with transparent output</string>
+            <key>groupUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
+            <key>infoString</key><string>AI person cutout with transparent output</string>
+            <key>plugInUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
             <key>protocolNames</key>
             <array><string>FxFilter</string></array>
-            <key>uuid</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
-            <key>version</key><string>1.0</string>
+            <key>version</key><integer>1</integer>
         </dict>
     </array>
     <key>XPCService</key>
