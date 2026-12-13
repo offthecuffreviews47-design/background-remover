@@ -1,41 +1,28 @@
 # NOCTURNE Background Remover
 
-A local desktop video background-removal tool, initially targeting **Intel Macs running macOS 13.7 or later**.
+A standalone desktop application for local video background removal. The first build target is **Intel Macs running macOS 13.0 or later**.
 
-## Current foundation
+## Processing engine
 
-- PySide6 desktop interface with video selection, output mode, progress, and cancellation.
-- FFmpeg-based video decoding and encoding.
-- Frame-at-a-time processing: memory use does not scale with total video duration.
-- CPU-only ONNX inference through rembg (U²-Net) for the first matting backend.
-- Transparent QuickTime export using ProRes 4444, or blurred-background MP4 export.
-- Original audio is muxed back into the finished video.
-- GitHub Actions test and Intel macOS packaging workflow.
+- **Robust Video Matting (RVM), MobileNetV3, ONNX FP32** for human video matting.
+- Recurrent temporal state is carried from frame to frame to reduce flicker and improve edge consistency during movement.
+- Resolution-aware internal downsampling with full-resolution foreground/alpha output.
+- CPU-only ONNX Runtime configuration tuned for a desktop Intel CPU (up to four inference threads).
+- FFmpeg decoding/encoding streams one frame at a time, so memory use does not grow with the total video duration.
+- The model is bundled inside the application; no first-launch model download is needed.
+- Source video remains local. Audio is retained in the exported file.
 
-## Quality roadmap
+## Output modes
 
-This is the first application foundation, not the final quality engine. U²-Net is a practical first backend, but it is not temporally recurrent. Fast movement, fine hair, motion blur, and difficult edges need further refinement. The next phase is a video-native temporal matting backend (RVM/Robust Video Matting or an equivalent ONNX model), edge refinement, and frame-to-frame stability improvements.
+- Transparent QuickTime movie using ProRes 4444 with alpha.
+- Blurred-original-background MP4.
 
-The first launch downloads the selected AI model into the local model cache. The source video is processed locally and is not uploaded to a cloud service.
+## Build and verification
 
-## Development
+All build dependencies and the model are installed/downloaded by GitHub Actions. The workflow runs tests, including a real RVM inference smoke test, builds an Intel .app, checks its architecture and bundled model, smoke-tests startup, and creates a DMG and ZIP artifact.
 
-Python 3.11 is used to retain compatibility with Intel macOS wheels.
+The build is configured for macOS 13.0 deployment. GitHub's runner can verify architecture, packaging, and automated inference, but only a real Intel Mac running the target macOS can confirm actual performance on that exact machine.
 
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .
-python -m background_remover.app
-```
+## Model licensing
 
-FFmpeg is supplied by the imageio-ffmpeg Python package.
-
-## Build
-
-The NOCTURNE macOS Intel Build workflow runs on an x86_64 GitHub-hosted macOS runner, runs tests, and packages a .app artifact. A successful build on a newer runner is not by itself proof of compatibility with macOS 13.7; that must be verified with deployment-target checks and testing on the target OS.
-
-## Licensing
-
-The initial matting backend uses rembg and its U²-Net model. Review and comply with the licenses for the application dependencies and model weights before redistribution. The planned RVM backend also requires a separate license review before it is bundled.
+The bundled Robust Video Matting model is distributed under **GNU GPL-3.0** by its upstream project. Any redistribution of the resulting combined application must comply with the applicable GPL-3.0 requirements, including providing the corresponding source. Upstream project and license: https://github.com/PeterL1n/RobustVideoMatting
