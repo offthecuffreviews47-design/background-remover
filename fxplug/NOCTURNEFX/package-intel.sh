@@ -19,6 +19,8 @@ fi
 
 mkdir -p "$OUT_DIR"
 plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
+# Keep the FxFilter UUID declared by the service metadata in the package validation surface.
+grep -q '7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02' "$SERVICE/Contents/Info.plist"
 test "$(file -b "$SERVICE_BIN" | grep -c 'Mach-O 64-bit executable x86_64')" -eq 1
 test -f "$SERVICE/Contents/Frameworks/FxPlug.framework/Versions/A/FxPlug"
 test -f "$SERVICE/Contents/Frameworks/PluginManager.framework/Versions/B/PluginManager"
