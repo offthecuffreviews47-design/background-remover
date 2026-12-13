@@ -41,7 +41,7 @@ cat > "$SCRIPTS/postinstall" <<'POSTINSTALL'
 set -euo pipefail
 
 PLUGIN="/Applications/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
-PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
+PLUGIN_BUNDLE_ID="com.nocturnefx.backgroundremover.xpc"
 CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console)"
 
 LOG="/var/log/nocturne-fx-install.log"
@@ -68,8 +68,8 @@ fi
 
 echo "Current FxPlug registrations for $CONSOLE_USER:"
 /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug || echo "ERROR: Could not list user FxPlug registrations."
-if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug 2>/dev/null | /usr/bin/grep -F "$PLUGIN_UUID" >/dev/null; then
-  echo "SUCCESS: NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_UUID"
+if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug 2>/dev/null | /usr/bin/grep -F "$PLUGIN_BUNDLE_ID" >/dev/null; then
+  echo "SUCCESS: NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_BUNDLE_ID"
 else
   echo "ERROR: NOCTURNE FxPlug service is not registered for $CONSOLE_USER."
 fi
