@@ -17,6 +17,9 @@ if [[ ! -d "$SDK_ROOT" || ! -d "$FX_FRAMEWORKS/FxPlug.framework" || ! -d "$FX_FR
   exit 2
 fi
 
+# Create both the outer application and embedded XPC service directories.
+mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/Resources"
 mkdir -p "$SERVICE/Contents/MacOS"
 mkdir -p "$SERVICE/Contents/Resources"
 
@@ -67,6 +70,9 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+# The quoted plist heredoc preserves XML literally; set the target explicitly.
+/usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $DEPLOYMENT_TARGET" "$APP/Contents/Info.plist"
+
 cat > "$OUT/host-main.m" <<'HOST'
 #import <AppKit/AppKit.h>
 int main(int argc, const char *argv[]) {
@@ -79,6 +85,9 @@ HOST
 clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_SDK" \
   -fobjc-arc -framework Foundation -framework AppKit "$OUT/host-main.m" \
   -o "$APP/Contents/MacOS/NOCTURNEFXHost"
+
+/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist" >/dev/null
+plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
 
 echo "Built Intel FxPlug service bundle:"
 echo "$SERVICE"
