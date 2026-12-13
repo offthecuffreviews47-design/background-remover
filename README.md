@@ -2,11 +2,20 @@
 
 A standalone desktop application for local video background removal. The first build target is **Intel Macs running macOS 13.0 or later**.
 
+## Processing speed and quality
+
+The app offers three AI working resolutions:
+- **Fast (720p):** processes frames at up to 720p, then scales the foreground and matte back to the source dimensions before export. This reduces the expensive full-resolution matting/refinement work on HD and 4K footage.
+- **Balanced (1080p):** caps AI processing at 1080p for a balance of speed and edge detail.
+- **Maximum detail:** processes at the source resolution.
+
+The source video is always exported at its original dimensions and frame rate. Lower AI working resolutions can soften fine hair and small edge details. OpenCV's optimized Gaussian blur is used for the blurred-background output.
+
 ## Processing engine
 
 - **Robust Video Matting (RVM), MobileNetV3, ONNX FP32** for human video matting.
 - Recurrent temporal state is carried from frame to frame to reduce flicker and improve edge consistency during movement.
-- Resolution-aware internal downsampling with full-resolution foreground/alpha output.
+- Resolution-aware internal downsampling with full-resolution foreground/alpha output at the selected AI working size.
 - CPU-only ONNX Runtime configuration tuned for a desktop Intel CPU (up to four inference threads).
 - FFmpeg decoding/encoding streams one frame at a time, so memory use does not grow with the total video duration.
 - The model is bundled inside the application; no first-launch model download is needed.
