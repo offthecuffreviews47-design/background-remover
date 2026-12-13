@@ -19,7 +19,36 @@ fi
 
 mkdir -p "$OUT_DIR"
 plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
-# Keep the FxFilter UUID declared by the service metadata in the package validation surface.
+# Validate the exact static-registration schema Motion reads from the XPC plist.
+python3 - "$SERVICE/Contents/Info.plist" <<'PY'
+import plistlib
+import sys
+
+with open(sys.argv[1], "rb") as stream:
+    info = plistlib.load(stream)
+
+groups = info["ProPlugPlugInGroupList"]
+plugins = info["ProPlugPlugInList"]
+if len(groups) != 1 or len(plugins) != 1:
+    raise SystemExit("Expected exactly one static FxPlug group and filter entry.")
+
+group_uuid = groups[0]["uuid"]
+plugin = plugins[0]
+required = {"className", "displayName", "infoString", "groupUUID", "plugInUUID", "protocolNames", "version"}
+missing = required.difference(plugin)
+if missing:
+    raise SystemExit("FxPlug registration entry is missing: " + ", ".join(sorted(missing)))
+if plugin["groupUUID"] != group_uuid:
+    raise SystemExit("FxPlug filter groupUUID does not match its ProPlugPlugInGroupList uuid.")
+if plugin["plugInUUID"] == group_uuid:
+    raise SystemExit("FxPlug filter UUID must be distinct from its group UUID.")
+if plugin["className"] != "NOCTURNEFXPlugIn" or plugin["protocolNames"] != ["FxFilter"]:
+    raise SystemExit("FxPlug filter class/protocol metadata does not match the implementation.")
+if "uuid" in plugin or "group" in plugin:
+    raise SystemExit("Deprecated/incorrect UUID keys found in ProPlugPlugInList.")
+print("FxPlug static registration metadata validated.")
+PY
+# Keep the filter UUID visible to the CI packaging metadata audit.
 grep -q '7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02' "$SERVICE/Contents/Info.plist"
 test "$(file -b "$SERVICE_BIN" | grep -c 'Mach-O 64-bit executable x86_64')" -eq 1
 test -f "$SERVICE/Contents/Frameworks/FxPlug.framework/Versions/A/FxPlug"
