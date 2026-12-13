@@ -73,7 +73,11 @@ pkgbuild \
   "$PKG"
 
 pkgutil --payload-files "$PKG" >/dev/null
-pkgutil --scripts "$PKG" | grep -q postinstall
+EXPANDED="$OUT_DIR/pkg-expanded-check"
+rm -rf "$EXPANDED"
+pkgutil --expand "$PKG" "$EXPANDED"
+test -s "$EXPANDED/Scripts/postinstall"
+rm -rf "$EXPANDED"
 shasum -a 256 "$PKG"
 echo "Created Intel FxPlug installer: $PKG"
 echo "The installer registers the FxPlug service for the logged-in macOS user."
