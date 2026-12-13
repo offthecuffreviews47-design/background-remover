@@ -8,7 +8,7 @@ MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
 OUT="${1:-$ROOT/build/fxplug-intel}"
 APP="$OUT/NOCTURNE FX.app"
-SERVICE="$APP/Contents/XPCServices/NOCTURNEFXService.xpc"
+SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.xpc"
 HEADERS="$SDK_ROOT/Library/Frameworks/FxPlug.framework/Versions/A/Headers"
 PLUGINMANAGER_HEADERS="$SDK_ROOT/Library/Frameworks/PluginManager.framework/Versions/B/Headers"
 
@@ -17,10 +17,10 @@ if [[ ! -d "$SDK_ROOT" || ! -d "$FX_FRAMEWORKS/FxPlug.framework" || ! -d "$FX_FR
   exit 2
 fi
 
-# Create both the outer application and embedded XPC service directories.
+# FxPlug 4 uses a wrapper app containing the XPC service in Contents/PlugIns.\n# The XPC service itself contains the plug-in implementation.
 mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
-mkdir -p "$SERVICE/Contents/MacOS"
+mkdir -p "$APP/Contents/PlugIns"\nmkdir -p "$SERVICE/Contents/MacOS"
 mkdir -p "$SERVICE/Contents/Resources"
 
 COMMON_FLAGS=(
