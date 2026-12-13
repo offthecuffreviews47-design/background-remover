@@ -72,6 +72,26 @@ jobs:
           grep -q 'CIBlendWithMask' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
           grep -q '<key>Protocol</key><string>PROXPCProtocol</string>' fxplug/NOCTURNEFX/Info-XPCService.plist
           grep -q '<key>RunLoopType</key><string>_NSApplication</string>' fxplug/NOCTURNEFX/Info-XPCService.plist
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = plistlib.loads(Path("fxplug/NOCTURNEFX/Info-XPCService.plist").read_bytes())
+          assert p["PlugInKit"]["PrincipalClass"] == "FxPrincipal"
+          assert p["PlugInKit"]["Protocol"] == "PROXPCProtocol"
+          groups = p["ProPlugPlugInGroupList"]
+          plugins = p["ProPlugPlugInList"]
+          assert len(groups) == 1 and len(plugins) == 1
+          group_uuid = groups[0]["uuid"]
+          plugin = plugins[0]
+          assert plugin["groupUUID"] == group_uuid
+          assert plugin["plugInUUID"] != group_uuid
+          assert plugin["protocolNames"] == ["FxFilter"]
+          assert plugin["className"] == "NOCTURNEFXPlugIn"
+          assert "uuid" not in plugin and "group" not in plugin
+          assert p["XPCService"]["JoinExistingSession"] is True
+          assert p["XPCService"]["_AdditionalSubServices"]["viewbridge"] is True
+          print("FxPlug static registration metadata is structurally valid.")
+          PY
           echo "Native FxPlug source and XPC metadata checks passed."
 
       - name: Audit FxPlug SDK availability for the next build stage
