@@ -75,7 +75,7 @@ jobs:
             --exclude-module PyQt5 \
             --exclude-module PyQt6 \
             --exclude-module PySide2 \
-            src/background_remover/app.py
+            nocturne_launcher.py
 
       - name: Verify app bundle and Intel executable
         run: |
@@ -92,6 +92,41 @@ jobs:
 
       - name: Ad-hoc sign local app bundle
         run: codesign --force --deep --sign - "dist/NOCTURNE Background Remover.app"
+
+      - name: Smoke-test packaged GUI startup
+        run: |
+          APP="dist/NOCTURNE Background Remover.app"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist")"
+          APP_EXECUTABLE="$APP/Contents/MacOS/$EXECUTABLE" python - <<'PY'
+          import os
+          import subprocess
+
+          executable = os.environ["APP_EXECUTABLE"]
+          env = os.environ.copy()
+          env["QT_QPA_PLATFORM"] = "offscreen"
+          process = subprocess.Popen(
+              [executable],
+              env=env,
+              stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT,
+              text=True,
+          )
+          try:
+              output, _ = process.communicate(timeout=12)
+          except subprocess.TimeoutExpired:
+              process.terminate()
+              try:
+                  output, _ = process.communicate(timeout=5)
+              except subprocess.TimeoutExpired:
+                  process.kill()
+                  output, _ = process.communicate()
+              print("Packaged GUI stayed alive for 12 seconds: startup passed.")
+          else:
+              print(output)
+              raise SystemExit(
+                  f"Packaged GUI exited during startup with code {process.returncode}"
+              )
+          PY
 
       - name: Create installable DMG
         run: |
