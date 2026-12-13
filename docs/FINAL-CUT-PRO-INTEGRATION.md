@@ -5,7 +5,8 @@
 - Intel x86-64 Macs
 - macOS 13.7
 - Final Cut Pro 10.8.1
-- FxPlug 4 effect distributed as a Motion template
+- FxPlug 4 effect distributed as a prebuilt Final Cut Pro effect template
+- End users must NOT need Apple Motion installed or opened
 
 ## Product modes
 
@@ -27,6 +28,12 @@ The effect's render path should:
 - Preserve alpha in transparent mode.
 - Expose background mode, image selection, scale/fit, position, edge feather, mask refinement, and processing quality in the inspector.
 - Cache reusable analysis where FxPlug's render lifecycle permits it, while remaining deterministic under timeline scrubbing and Final Cut's out-of-order frame requests.
+
+## End-user installation: Final Cut Pro only
+
+The release installer must install the FxPlug component and its pre-authored Final Cut Pro effect template into the appropriate macOS plugin and Motion Templates locations. The template is a package resource, not a dependency on the Motion application. The user workflow must be limited to installing NOCTURNE, restarting Final Cut Pro if needed, and applying NOCTURNE from the Effects browser. Do not include Motion as a runtime dependency, do not ask the user to create or publish a template, and do not make the user open Motion.
+
+Motion may be used internally by the developer only if Apple's authoring tools prove necessary to produce a valid template. That is a build/release concern and must not become an end-user setup step. The release must be tested on a clean Intel macOS 13.7 system with Final Cut Pro 10.8.1 and without Motion installed.
 
 ## Important build gate
 
