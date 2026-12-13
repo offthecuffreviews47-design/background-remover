@@ -1,0 +1,126 @@
+name: NOCTURNE Intel macOS App
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/macos-intel-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturne-macos-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-intel-app:
+    name: Build Intel macOS .app and DMG
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.7"
+      ARCHFLAGS: "-arch x86_64"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Intel Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+          cache: "pip"
+
+      - name: Verify runner architecture
+        run: |
+          test "$(uname -m)" = "x86_64"
+          python -c "import platform; print('Python architecture:', platform.machine()); assert platform.machine() == 'x86_64'"
+
+      - name: Install build and application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install "pyinstaller==6.11.1" pytest
+
+      - name: Run test suite
+        run: python -m pytest -q
+
+      - name: Build standalone macOS application bundle
+        run: |
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --name "NOCTURNE Background Remover" \
+            --osx-bundle-identifier "com.nocturne.backgroundremover" \
+            --collect-all rembg \
+            --collect-all onnxruntime \
+            --collect-all pymatting \
+            --collect-all imageio_ffmpeg \
+            --exclude-module matplotlib \
+            --exclude-module pandas \
+            --exclude-module IPython \
+            --exclude-module notebook \
+            --exclude-module jupyter \
+            --exclude-module tkinter \
+            --exclude-module PyQt5 \
+            --exclude-module PyQt6 \
+            --exclude-module PySide2 \
+            src/background_remover/app.py
+
+      - name: Verify app bundle and Intel executable
+        run: |
+          APP="dist/NOCTURNE Background Remover.app"
+          test -d "$APP"
+          test -f "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist")"
+          test -f "$APP/Contents/MacOS/$EXECUTABLE"
+          file "$APP/Contents/MacOS/$EXECUTABLE"
+          lipo -verify_arch x86_64 "$APP/Contents/MacOS/$EXECUTABLE"
+          du -sh "$APP"
+
+      - name: Ad-hoc sign local app bundle
+        run: codesign --force --deep --sign - "dist/NOCTURNE Background Remover.app"
+
+      - name: Create installable DMG
+        run: |
+          mkdir -p dmg-root
+          cp -R "dist/NOCTURNE Background Remover.app" dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create \
+            -volname "NOCTURNE Background Remover" \
+            -srcfolder dmg-root \
+            -ov -format UDZO \
+            "dist/NOCTURNE-Background-Remover-macOS-Intel.dmg"
+
+      - name: Create ZIP containing the complete .app bundle
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            "dist/NOCTURNE Background Remover.app" \
+            "dist/NOCTURNE-Background-Remover-macOS-Intel-App.zip"
+
+      - name: Report package sizes
+        run: |
+          du -h "dist/NOCTURNE Background Remover.app"
+          ls -lh dist/*.dmg dist/*-App.zip
+
+      - name: Upload ready-to-install app packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOCTURNE-macOS-Intel-Installers
+          path: |
+            dist/NOCTURNE-Background-Remover-macOS-Intel.dmg
+            dist/NOCTURNE-Background-Remover-macOS-Intel-App.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
