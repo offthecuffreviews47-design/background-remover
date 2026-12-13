@@ -1,0 +1,74 @@
+name: NOCTURNE FxPlug Intel Toolchain Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "codex/app-bundle-packaging"
+    paths:
+      - ".github/workflows/fxplug-intel-ci.yml"
+      - "fxplug/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturne-fxplug-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-xcode-and-fxplug:
+    name: Audit Xcode and FxPlug on Intel macOS
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Report runner architecture and available disk
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Runner: $(sw_vers -productName) $(sw_vers -productVersion)"
+          echo "Architecture: $(uname -m)"
+          test "$(uname -m)" = "x86_64"
+          echo
+          echo "Available disk:"
+          df -h /
+
+      - name: Inspect Xcode toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Selected developer directory:"
+          xcode-select -p
+          echo
+          echo "Xcode version:"
+          xcodebuild -version
+          echo
+          echo "Installed SDKs:"
+          xcodebuild -showsdks
+          echo
+          echo "macOS SDK:"
+          xcrun --sdk macosx --show-sdk-version
+
+      - name: Check for FxPlug SDK installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Searching standard Apple developer locations for FxPlug SDK/frameworks..."
+          for path in \
+            /Library/Developer/SDKs/FxPlug.sdk \
+            /Library/Developer/Frameworks/FxPlug.framework \
+            /Library/Developer/Frameworks/FxPlug.framework/Headers
+          do
+            if [ -e "$path" ]; then
+              echo "FOUND: $path"
+              ls -ld "$path"
+            else
+              echo "NOT FOUND: $path"
+            fi
+          done
+          echo
+          echo "Any FxPlug-related files in standard developer directories:"
+          find /Library/Developer -maxdepth 5 -iname '*fxplug*' -print 2>/dev/null | head -100 || true
