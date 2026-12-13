@@ -84,9 +84,10 @@ jobs:
           test -f "$APP/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist"
           EXECUTABLE="$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist")"
-          test -f "$APP/Contents/MacOS/$EXECUTABLE"
-          file "$APP/Contents/MacOS/$EXECUTABLE"
-          lipo -verify_arch x86_64 "$APP/Contents/MacOS/$EXECUTABLE"
+          EXECUTABLE_PATH="$APP/Contents/MacOS/$EXECUTABLE"
+          test -f "$EXECUTABLE_PATH"
+          file "$EXECUTABLE_PATH"
+          lipo "$EXECUTABLE_PATH" -verify_arch x86_64
           du -sh "$APP"
 
       - name: Ad-hoc sign local app bundle
