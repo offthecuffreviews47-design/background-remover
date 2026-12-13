@@ -5,6 +5,7 @@ from background_remover.matting import (
     RobustVideoMatting,
     composite_frame,
 )
+from background_remover.media import VideoProcessor
 
 
 def test_rvm_model_runs_and_returns_full_resolution_matte():
@@ -16,7 +17,16 @@ def test_rvm_model_runs_and_returns_full_resolution_matte():
     assert foreground.dtype == np.uint8
     assert alpha.dtype == np.uint8
     assert model.session is not None
-    assert MODEL_NAME in model.session.get_providers()[0] or "CPUExecutionProvider" in model.session.get_providers()
+    assert "CPUExecutionProvider" in model.session.get_providers()
+
+
+def test_fast_and_balanced_processing_sizes_reduce_ai_workload():
+    assert VideoProcessor.processing_size(3840, 2160, "fast") == (1280, 720)
+    assert VideoProcessor.processing_size(3840, 2160, "balanced") == (1920, 1080)
+
+
+def test_detail_processing_keeps_original_dimensions():
+    assert VideoProcessor.processing_size(3840, 2160, "detail") == (3840, 2160)
 
 
 def test_transparent_composite_has_rgba_channels():
