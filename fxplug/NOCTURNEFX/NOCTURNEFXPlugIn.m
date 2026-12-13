@@ -3,6 +3,7 @@
 #import <CoreImage/CoreImage.h>
 #import <CoreVideo/CoreVideo.h>
 #import <IOSurface/IOSurface.h>
+#import <ImageIO/ImageIO.h>
 #import <Vision/Vision.h>
 
 #import <dispatch/dispatch.h>
@@ -182,9 +183,17 @@ static CIContext *NOCTURNEImageContext(void) {
         return NO;
     }
 
+    CGColorSpaceRef sourceColorSpace = sourceImages[0].colorSpace;
+    BOOL ownsSourceColorSpace = NO;
+    if (!sourceColorSpace) {
+        sourceColorSpace = CGColorSpaceCreateDeviceRGB();
+        ownsSourceColorSpace = YES;
+    }
     CIImage *source = [CIImage imageWithIOSurface:sourceSurface options:@{
-        kCIImageColorSpace: (__bridge id)(sourceImages[0].colorSpace ?: CGColorSpaceCreateDeviceRGB())
+        kCIImageColorSpace: (__bridge id)sourceColorSpace
     }];
+    if (ownsSourceColorSpace) CGColorSpaceRelease(sourceColorSpace);
+
     CIImage *mask = [CIImage imageWithCVPixelBuffer:maskBuffer];
     CGRect extent = source.extent;
     if (CGRectIsEmpty(extent)) {
@@ -208,11 +217,16 @@ static CIContext *NOCTURNEImageContext(void) {
     }];
 
     CGColorSpaceRef colorSpace = destinationImage.colorSpace;
-    if (!colorSpace) colorSpace = CGColorSpaceCreateDeviceRGB();
+    BOOL ownsColorSpace = NO;
+    if (!colorSpace) {
+        colorSpace = CGColorSpaceCreateDeviceRGB();
+        ownsColorSpace = YES;
+    }
     [NOCTURNEImageContext() render:output
                        toIOSurface:destinationSurface
-                           bounds:extent
-                       colorSpace:colorSpace];
+                            bounds:extent
+                        colorSpace:colorSpace];
+    if (ownsColorSpace) CGColorSpaceRelease(colorSpace);
 
     return YES;
 }
