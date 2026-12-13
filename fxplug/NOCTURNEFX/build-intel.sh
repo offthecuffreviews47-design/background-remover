@@ -25,7 +25,8 @@ mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/PlugIns"
 mkdir -p "$SERVICE/Contents/MacOS"
-mkdir -p "$SERVICE/Contents/Resources"\nmkdir -p "$SERVICE/Contents/Frameworks"
+mkdir -p "$SERVICE/Contents/Resources"
+mkdir -p "$SERVICE/Contents/Frameworks"
 
 COMMON_FLAGS=(
   -arch x86_64
@@ -51,9 +52,15 @@ clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_S
   "$FX_FRAMEWORKS/PluginManager.framework/Versions/B/PluginManager" \
   -framework Foundation -framework AppKit -framework Vision -framework CoreImage \
   -framework CoreVideo -framework IOSurface -framework ImageIO -framework CoreGraphics \
+  -Wl,-rpath,@executable_path/../Frameworks \
   -o "$SERVICE/Contents/MacOS/NOCTURNEFXService"
 
-cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist"\n\n# Embed the Apple FxPlug frameworks so the installed plug-in does not depend\n# on the developer SDK/framework locations.\n ditto "$FX_FRAMEWORKS/FxPlug.framework" "$SERVICE/Contents/Frameworks/FxPlug.framework"\n ditto "$FX_FRAMEWORKS/PluginManager.framework" "$SERVICE/Contents/Frameworks/PluginManager.framework"
+cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist"
+
+# Embed the Apple FxPlug frameworks so the installed plug-in does not depend
+# on the developer SDK/framework locations.
+ ditto "$FX_FRAMEWORKS/FxPlug.framework" "$SERVICE/Contents/Frameworks/FxPlug.framework"
+ ditto "$FX_FRAMEWORKS/PluginManager.framework" "$SERVICE/Contents/Frameworks/PluginManager.framework"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -96,4 +103,10 @@ plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
 echo "Built Intel FxPlug PlugInKit bundle:"
 echo "$SERVICE"
 file "$SERVICE/Contents/MacOS/NOCTURNEFXService"
-otool -L "$SERVICE/Contents/MacOS/NOCTURNEFXService"\n\necho "Embedded frameworks:"\nfind "$SERVICE/Contents/Frameworks" -maxdepth 2 -name "*.framework" -print\n\necho "Wrapper app:"\necho "$APP"
+otool -L "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+
+echo "Embedded frameworks:"
+find "$SERVICE/Contents/Frameworks" -maxdepth 2 -name "*.framework" -print
+
+echo "Wrapper app:"
+echo "$APP"
