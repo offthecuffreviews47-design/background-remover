@@ -12,9 +12,9 @@ class ProcessingWorker(QObject):
     failed = Signal(str)
     cancelled = Signal()
 
-    def __init__(self, source: str, destination: str, mode: str):
+    def __init__(self, source: str, destination: str, mode: str, quality: str = "fast"):
         super().__init__()
-        self.source, self.destination, self.mode = source, destination, mode
+        self.source, self.destination, self.mode, self.quality = source, destination, mode, quality
         self.stop_event = threading.Event()
 
     def cancel(self) -> None:
@@ -24,7 +24,7 @@ class ProcessingWorker(QObject):
     def run(self) -> None:
         try:
             VideoProcessor().process(self.source, self.destination, self.mode,
-                                      self.progress.emit, self.stop_event)
+                                      self.progress.emit, self.stop_event, self.quality)
             if self.stop_event.is_set():
                 self.cancelled.emit()
             else:
