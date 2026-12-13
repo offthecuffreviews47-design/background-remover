@@ -9,7 +9,6 @@ SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 SERVICE_BIN="$SERVICE/Contents/MacOS/NOCTURNEFXService"
 STAGE="$OUT_DIR/pkg-root"
 SCRIPTS="$OUT_DIR/pkg-scripts"
-PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
 
 if [[ ! -d "$APP" || ! -x "$SERVICE_BIN" ]]; then
   echo "Built NOCTURNE FX app/service not found: $APP" >&2
@@ -32,8 +31,6 @@ fi
 printf '%s\n' "$LINKS" | grep -q '@rpath/FxPlug.framework/Versions/A/FxPlug'
 printf '%s\n' "$LINKS" | grep -q '@rpath/PluginManager.framework/Versions/B/PluginManager'
 
-# Register the FxPlug service explicitly after installation. This is the
-# discovery step that must succeed before authoring a Motion/FCP template.
 rm -rf "$STAGE" "$SCRIPTS"
 mkdir -p "$STAGE/Applications" "$SCRIPTS"
 ditto "$APP" "$STAGE/Applications/NOCTURNE FX.app"
@@ -72,12 +69,11 @@ pkgbuild \
   --scripts "$SCRIPTS" \
   --install-location / \
   --identifier com.nocturnefx.backgroundremover.installer \
-  --version 0.3.0 \
+  --version 0.4.0 \
   "$PKG"
 
 pkgutil --payload-files "$PKG" >/dev/null
 pkgutil --scripts "$PKG" | grep -q postinstall
 shasum -a 256 "$PKG"
 echo "Created Intel FxPlug installer: $PKG"
-echo "The installer explicitly registers the FxPlug service and verifies its PlugInKit UUID."
-echo "Motion filter discovery must be verified before creating the Final Cut Pro effect template."
+echo "The installer registers the FxPlug service for the logged-in macOS user."
