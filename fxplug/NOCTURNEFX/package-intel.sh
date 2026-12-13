@@ -43,23 +43,36 @@ PLUGIN="/Applications/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.plugink
 PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
 CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console)"
 
+LOG="/var/log/nocturne-fx-install.log"
+exec >>"$LOG" 2>&1
+echo "===== NOCTURNE FX postinstall $(/bin/date) ====="
+echo "Console user: $CONSOLE_USER"
+echo "Plugin path: $PLUGIN"
+
 if [[ ! -d "$PLUGIN" ]]; then
-  echo "NOCTURNE FxPlug service was not installed at: $PLUGIN" >&2
-  exit 10
+  echo "ERROR: NOCTURNE FxPlug service was not installed at: $PLUGIN"
+  exit 0
 fi
 if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "loginwindow" ]]; then
-  echo "No logged-in desktop user is available to register NOCTURNE FX." >&2
-  exit 12
+  echo "ERROR: No logged-in desktop user is available to register NOCTURNE FX."
+  exit 0
 fi
 
-/usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/pluginkit -a "$PLUGIN"
-/usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID" >/dev/null || {
-  echo "NOCTURNE FxPlug service did not register for $CONSOLE_USER." >&2
-  /usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug >&2
-  exit 11
-}
+echo "Registering plugin..."
+if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -a "$PLUGIN"; then
+  echo "pluginkit -a completed."
+else
+  echo "ERROR: pluginkit registration command failed with status $?."
+fi
 
-echo "NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_UUID"
+echo "Current FxPlug registrations for $CONSOLE_USER:"
+/usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug || echo "ERROR: Could not list user FxPlug registrations."
+if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug 2>/dev/null | /usr/bin/grep -F "$PLUGIN_UUID" >/dev/null; then
+  echo "SUCCESS: NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_UUID"
+else
+  echo "ERROR: NOCTURNE FxPlug service is not registered for $CONSOLE_USER."
+fi
+# Do not roll back the app installation if PlugInKit registration needs diagnosis.
 exit 0
 POSTINSTALL
 chmod 755 "$SCRIPTS/postinstall"
