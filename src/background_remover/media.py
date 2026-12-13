@@ -86,10 +86,10 @@ class VideoProcessor:
     @classmethod
     def processing_size(cls, width: int, height: int, quality: str) -> tuple[int, int]:
         limit = cls.QUALITY_LIMITS.get(quality, 720)
-        longest = max(width, height)
-        if not limit or longest <= limit:
+        shortest = min(width, height)
+        if not limit or shortest <= limit:
             return width, height
-        scale = limit / float(longest)
+        scale = limit / float(shortest)
         # Keep dimensions even for predictable video/model tensor shapes.
         return max(2, int(width * scale) // 2 * 2), max(2, int(height * scale) // 2 * 2)
 
