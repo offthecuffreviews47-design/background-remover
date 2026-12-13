@@ -38,7 +38,7 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "13.0"
         run: |
           python -m pip install pyinstaller
-          pyinstaller --noconfirm --clean --windowed --name "NOCTURNE Background Remover"             --collect-all rembg --collect-all onnxruntime --collect-all PySide6             --collect-all imageio_ffmpeg src/background_remover/app.py
+          pyinstaller --noconfirm --clean --windowed --name "NOCTURNE Background Remover"             --collect-all rembg --collect-all onnxruntime --collect-all PySide6             --collect-all imageio_ffmpeg src/launcher.py
       - name: Upload application bundle
         uses: actions/upload-artifact@v4
         with:
