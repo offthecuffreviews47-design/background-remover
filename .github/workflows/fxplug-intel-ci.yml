@@ -52,6 +52,7 @@ jobs:
           set -euo pipefail
           bash -n fxplug/NOCTURNEFX/build-intel.sh
           bash -n fxplug/NOCTURNEFX/package-intel.sh
+          bash -n fxplug/NOCTURNEFX/install-intel.sh
           grep -q 'pkgbuild' fxplug/NOCTURNEFX/package-intel.sh
           grep -q '@rpath/FxPlug.framework/Versions/A/FxPlug' fxplug/NOCTURNEFX/build-intel.sh
           grep -q 'NOCTURNEFXService.pluginkit' fxplug/NOCTURNEFX/package-intel.sh
@@ -59,6 +60,8 @@ jobs:
           grep -q 'pluginkit -a' fxplug/NOCTURNEFX/package-intel.sh
           grep -q 'pluginkit -m -v -p FxPlug' fxplug/NOCTURNEFX/package-intel.sh
           grep -q '7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02' fxplug/NOCTURNEFX/package-intel.sh
+          grep -q 'sudo /usr/sbin/installer -pkg' fxplug/NOCTURNEFX/install-intel.sh
+          grep -q 'pluginkit -m -v -p FxPlug' fxplug/NOCTURNEFX/install-intel.sh
           grep -q 'NOCTURNEFXService.pluginkit' fxplug/NOCTURNEFX/build-intel.sh
           grep -q 'Contents/Frameworks/FxPlug.framework' fxplug/NOCTURNEFX/build-intel.sh
           grep -q 'Contents/Frameworks/PluginManager.framework' fxplug/NOCTURNEFX/build-intel.sh
