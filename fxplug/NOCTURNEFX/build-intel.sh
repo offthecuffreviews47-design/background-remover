@@ -46,6 +46,12 @@ clang "${COMMON_FLAGS[@]}" -c "$ROOT/fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m" \
 clang "${COMMON_FLAGS[@]}" -c "$ROOT/fxplug/NOCTURNEFX/main.m" \
   -o "$OUT/main.o"
 
+# Link outside the deeply nested .app/.pluginkit bundle first, then move the
+# finished executable into place. This avoids ld failing to create its output
+# directly inside the nested PlugInKit bundle on some local APFS setups.
+SERVICE_BUILD="$OUT/NOCTURNEFXService"
+rm -f "$SERVICE_BUILD" "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+
 clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_SDK" \
   "$OUT/main.o" "$OUT/NOCTURNEFXPlugIn.o" \
   "$FX_FRAMEWORKS/FxPlug.framework/Versions/A/FxPlug" \
@@ -53,7 +59,10 @@ clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_S
   -framework Foundation -framework AppKit -framework Vision -framework CoreImage \
   -framework CoreVideo -framework IOSurface -framework ImageIO -framework CoreGraphics \
   -Wl,-rpath,@executable_path/../Frameworks \
-  -o "$SERVICE/Contents/MacOS/NOCTURNEFXService"
+  -o "$SERVICE_BUILD"
+
+test -s "$SERVICE_BUILD"
+install -m 755 "$SERVICE_BUILD" "$SERVICE/Contents/MacOS/NOCTURNEFXService"
 
 cp "$ROOT/fxplug/NOCTURNEFX/Info-XPCService.plist" "$SERVICE/Contents/Info.plist"
 
