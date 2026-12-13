@@ -170,7 +170,7 @@ class MainWindow(QMainWindow):
             destination += suffix
         self.set_busy(True)
         self.progress.setValue(0)
-        self.status.setText("Loading AI model… first launch may download model weights.")
+        self.status.setText("Loading the temporal video model…")
         self.thread = QThread(self)
         self.worker = ProcessingWorker(self.source, destination, self.mode.currentData())
         self.worker.moveToThread(self.thread)
