@@ -18,7 +18,7 @@ background-removal engine.
 ## FxPlug 4 bundle layout
 
 The build script places the XPC service at
-`NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.xpc`, inside the
+`NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit`, inside the
 wrapper application. This is the two-layer FxPlug 4 layout (wrapper app plus
 XPC service); the older `Contents/XPCServices` location is not used.
 
@@ -38,7 +38,9 @@ Optional deployment target override:
 MACOSX_DEPLOYMENT_TARGET=13.7 bash fxplug/NOCTURNEFX/build-intel.sh
 ```
 
-The output is written to `build/fxplug-intel/NOCTURNE FX.app`.
+The output is written to `build/fxplug-intel/NOCTURNE FX.app`. The FxPlug service is
+packaged as `Contents/PlugIns/NOCTURNEFXService.pluginkit`; the FxPlug and
+PluginManager frameworks are embedded in that service bundle.
 
 ## Important release gates
 
