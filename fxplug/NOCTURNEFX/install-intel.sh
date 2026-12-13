@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 OUT="$ROOT/build/fxplug-intel"
 PKG="$OUT/NOCTURNE-FX-Intel.pkg"
-PLUGIN_UUID="7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02"
+PLUGIN_BUNDLE_ID="com.nocturnefx.backgroundremover.xpc"
 
 # Earlier installer/build attempts may leave root-owned files in this generated
 # directory. Remove only this dedicated build output before rebuilding.
@@ -29,7 +29,7 @@ fi
 sudo /usr/sbin/installer -pkg "$PKG" -target /
 
 echo "===== 4/4 VERIFY USER REGISTRATION ====="
-if ! /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_UUID"; then
+if ! /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_BUNDLE_ID"; then
   echo "NOCTURNE FX is not present in this user's FxPlug registration list." >&2
   echo "===== POSTINSTALL DIAGNOSTICS =====" >&2
   if [[ -f /var/log/nocturne-fx-install.log ]]; then
