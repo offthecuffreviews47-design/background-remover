@@ -14,6 +14,14 @@ background-removal engine.
 - Full-frame rendering is requested because independent tiles cannot produce a
   consistent person segmentation matte.
 
+
+## FxPlug 4 bundle layout
+
+The build script places the XPC service at
+`NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.xpc`, inside the
+wrapper application. This is the two-layer FxPlug 4 layout (wrapper app plus
+XPC service); the older `Contents/XPCServices` location is not used.
+
 ## Build on the Intel development Mac
 
 The script uses the installed Command Line Tools compiler and the local FxPlug
