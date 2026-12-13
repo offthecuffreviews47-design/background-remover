@@ -56,6 +56,8 @@ jobs:
           grep -q '<FxTileableEffect>' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.h
           grep -q 'VNGeneratePersonSegmentationRequest' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
           grep -q 'CIBlendWithMask' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
+          grep -q '<key>Protocol</key><string>PROXPCProtocol</string>' fxplug/NOCTURNEFX/Info-XPCService.plist
+          grep -q '<key>RunLoopType</key><string>_NSApplication</string>' fxplug/NOCTURNEFX/Info-XPCService.plist
           echo "Native FxPlug source and XPC metadata checks passed."
 
       - name: Audit FxPlug SDK availability for the next build stage
