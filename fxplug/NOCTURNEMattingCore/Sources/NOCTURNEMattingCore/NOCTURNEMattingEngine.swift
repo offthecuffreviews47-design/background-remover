@@ -30,22 +30,34 @@ public enum NOCTURNEMattingError: Error {
 /// Offline Vision person matting and Core Image compositing primitives.
 /// The caller owns frame scheduling and supplies the time-matched video
 /// background frame when video replacement is selected.
-public struct NOCTURNEMattingEngine {
-    public init() {}
+public final class NOCTURNEMattingEngine {
+    // Reuse the Vision request instead of allocating a new model request for
+    // every timeline frame. FxPlug render calls may arrive concurrently, so
+    // serialize access to this request. The host can maintain one engine per
+    // render instance to avoid contention between independent clips.
+    private let segmentationRequest = VNGeneratePersonSegmentationRequest()
+    private let requestLock = NSLock()
+
+    public init() {
+        segmentationRequest.outputPixelFormat = kCVPixelFormatType_OneComponent8
+    }
 
     /// Produces an 8-bit grayscale person matte from one source video frame.
+    /// Reuses the request object across frames; callers can choose fast preview
+    /// or higher-quality final rendering. This method is safe for concurrent
+    /// callers, although one engine serializes its Vision requests.
     public func makePersonMask(
         from frame: CVPixelBuffer,
         quality: NOCTURNEQuality = .balanced
     ) throws -> CVPixelBuffer {
-        let request = VNGeneratePersonSegmentationRequest()
-        request.qualityLevel = quality.visionLevel
-        request.outputPixelFormat = kCVPixelFormatType_OneComponent8
+        requestLock.lock()
+        defer { requestLock.unlock() }
 
+        segmentationRequest.qualityLevel = quality.visionLevel
         let handler = VNImageRequestHandler(cvPixelBuffer: frame, options: [:])
-        try handler.perform([request])
+        try handler.perform([segmentationRequest])
 
-        guard let mask = request.results?.first?.pixelBuffer else {
+        guard let mask = segmentationRequest.results?.first?.pixelBuffer else {
             throw NOCTURNEMattingError.noPersonMask
         }
         return mask
