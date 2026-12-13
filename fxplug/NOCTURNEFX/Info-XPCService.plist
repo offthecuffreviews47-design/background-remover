@@ -50,7 +50,7 @@
     <dict>
         <key>ServiceType</key><string>Application</string>
         <key>JoinExistingSession</key><true/>
-        <key>RunLoopType</key><string>_NSApplicationMain</string>
+        <key>RunLoopType</key><string>_NSApplication</string>
         <key>_AdditionalSubServices</key>
         <dict><key>viewbridge</key><true/></dict>
     </dict>
