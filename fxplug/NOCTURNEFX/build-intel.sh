@@ -9,6 +9,8 @@ DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
 OUT="${1:-$ROOT/build/fxplug-intel}"
 APP="$OUT/NOCTURNE FX.app"
 SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.xpc"
+
+mkdir -p "$OUT"
 HEADERS="$SDK_ROOT/Library/Frameworks/FxPlug.framework/Versions/A/Headers"
 PLUGINMANAGER_HEADERS="$SDK_ROOT/Library/Frameworks/PluginManager.framework/Versions/B/Headers"
 
