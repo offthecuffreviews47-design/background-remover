@@ -17,10 +17,12 @@ if [[ ! -d "$SDK_ROOT" || ! -d "$FX_FRAMEWORKS/FxPlug.framework" || ! -d "$FX_FR
   exit 2
 fi
 
-# FxPlug 4 uses a wrapper app containing the XPC service in Contents/PlugIns.\n# The XPC service itself contains the plug-in implementation.
+# FxPlug 4 uses a wrapper app containing the XPC service in Contents/PlugIns.
+# The XPC service itself contains the plug-in implementation.
 mkdir -p "$APP/Contents/MacOS"
 mkdir -p "$APP/Contents/Resources"
-mkdir -p "$APP/Contents/PlugIns"\nmkdir -p "$SERVICE/Contents/MacOS"
+mkdir -p "$APP/Contents/PlugIns"
+mkdir -p "$SERVICE/Contents/MacOS"
 mkdir -p "$SERVICE/Contents/Resources"
 
 COMMON_FLAGS=(
