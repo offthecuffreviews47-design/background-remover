@@ -199,13 +199,6 @@ static CIContext *NOCTURNEImageContext(void) {
     [pluginState getBytes:&state length:sizeof(state)];
 
     VNGeneratePersonSegmentationRequest *request = NOCTURNESegmentationRequest();
-    if (state.quality < 0.5) {
-        request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelFast;
-    } else if (state.quality > 1.5) {
-        request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelAccurate;
-    } else {
-        request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelBalanced;
-    }
 
     // FxImageTile exposes IOSurface as an Objective-C object. Vision's
     // supported CIImage initializer avoids relying on an unavailable
@@ -215,6 +208,13 @@ static CIContext *NOCTURNEImageContext(void) {
         [[VNImageRequestHandler alloc] initWithCIImage:visionInput options:@{}];
     NSError *visionError = nil;
     [NOCTURNESegmentationLock() lock];
+    if (state.quality < 0.5) {
+        request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelFast;
+    } else if (state.quality > 1.5) {
+        request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelAccurate;
+    } else {
+        request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelBalanced;
+    }
     BOOL visionSucceeded = [handler performRequests:@[request] error:&visionError];
     CVPixelBufferRef maskBuffer = visionSucceeded ? request.results.firstObject.pixelBuffer : NULL;
     [NOCTURNESegmentationLock() unlock];
