@@ -76,19 +76,46 @@ jobs:
             fi
 
       - run:
-          name: Validate native build scripts
+          name: Prepare licensed Apple FxPlug SDK
           command: |
-            if [ -f fxplug/NOCTURNEFX/build-intel.sh ]; then
-              bash -n fxplug/NOCTURNEFX/build-intel.sh
+            set -euo pipefail
+            SDK_ROOT="${FXPLUG_SDK_ROOT:-/Library/Developer/SDKs/FxPlug.sdk}"
+            FRAMEWORKS_ROOT="${FXPLUG_FRAMEWORKS_ROOT:-/Library/Developer/Frameworks}"
+            if [ -n "${FXPLUG_SDK_ARCHIVE_URL:-}" ]; then
+              : "${FXPLUG_SDK_ARCHIVE_SHA256:?Set FXPLUG_SDK_ARCHIVE_SHA256 with the archive checksum}"
+              mkdir -p /tmp/nocturne-fxplug-sdk
+              curl --fail --location --silent --show-error "$FXPLUG_SDK_ARCHIVE_URL" -o /tmp/nocturne-fxplug-sdk.tar.gz
+              echo "$FXPLUG_SDK_ARCHIVE_SHA256  /tmp/nocturne-fxplug-sdk.tar.gz" | shasum -a 256 -c -
+              tar -xzf /tmp/nocturne-fxplug-sdk.tar.gz -C /tmp/nocturne-fxplug-sdk
+              SDK_ROOT="/tmp/nocturne-fxplug-sdk/FxPlug.sdk"
+              FRAMEWORKS_ROOT="/tmp/nocturne-fxplug-sdk/Frameworks"
             fi
-            if [ -f fxplug/NOCTURNEFX/package-intel.sh ]; then
-              bash -n fxplug/NOCTURNEFX/package-intel.sh
-            fi
-            if [ -d /Library/Developer/SDKs/FxPlug.sdk ] && [ -d /Library/Developer/Frameworks/FxPlug.framework ]; then
-              echo "FxPlug SDK detected; native plugin compilation can be enabled in a dedicated SDK-equipped runner."
-            else
-              echo "FxPlug SDK not installed on this hosted runner; native FxPlug compilation is intentionally skipped."
-            fi
+            test -d "$SDK_ROOT"
+            test -d "$FRAMEWORKS_ROOT/FxPlug.framework"
+            test -d "$FRAMEWORKS_ROOT/PluginManager.framework"
+            echo "FXPLUG_SDK_ROOT=$SDK_ROOT" >> "$BASH_ENV"
+            echo "FXPLUG_FRAMEWORKS_ROOT=$FRAMEWORKS_ROOT" >> "$BASH_ENV"
+
+      - run:
+          name: Build Intel FxPlug service
+          command: |
+            set -euo pipefail
+            bash fxplug/NOCTURNEFX/build-intel.sh
+
+      - run:
+          name: Package installable Intel plugin
+          command: |
+            set -euo pipefail
+            bash fxplug/NOCTURNEFX/package-intel.sh
+            ditto -c -k --sequesterRsrc --keepParent "build/fxplug-intel/NOCTURNE FX.app" "build/fxplug-intel/NOCTURNE-FX-Intel-App.zip"
+
+      - store_artifacts:
+          path: build/fxplug-intel/NOCTURNE-FX-Intel.pkg
+          destination: NOCTURNE-FX-Intel.pkg
+
+      - store_artifacts:
+          path: build/fxplug-intel/NOCTURNE-FX-Intel-App.zip
+          destination: NOCTURNE-FX-Intel-App.zip
 
 workflows:
   nocturne-background-remover:
