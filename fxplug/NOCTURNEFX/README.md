@@ -44,3 +44,31 @@ developer workflow will create and package the Final Cut Pro Effect template.
 - Final Cut Pro template packaging and validation are not complete.
 - The effect is not considered finished until it is tested in Final Cut Pro
   10.8.1 on Intel macOS 13.7.
+
+## CircleCI installable build
+
+The CircleCI pipeline on `codex/app-bundle-packaging` now runs the Intel
+x86_64 FxPlug build and package scripts and publishes these artifacts after a
+successful build:
+
+- `NOCTURNE-FX-Intel.pkg` — the installer to run on the Intel Mac.
+- `NOCTURNE-FX-Intel-App.zip` — the packaged app bundle for inspection.
+
+The hosted CircleCI macOS executor does not include Apple's licensed FxPlug
+SDK. The build therefore requires the SDK 4.3.6 and its matching
+`FxPlug.framework` and `PluginManager.framework` to be made available to the
+job. Either run the job on a self-hosted Intel Mac runner with the SDK already
+installed at the expected paths, or configure the CircleCI project with
+`FXPLUG_SDK_ARCHIVE_URL` and `FXPLUG_SDK_ARCHIVE_SHA256` pointing to a
+private, access-controlled tar.gz containing this layout:
+
+```
+FxPlug.sdk/
+Frameworks/
+  FxPlug.framework/
+  PluginManager.framework/
+```
+
+The SDK archive must remain private and must only be shared in a way permitted
+by Apple's SDK license. Without the SDK, the packaging job intentionally fails
+rather than reporting a misleading green build with no installer.
