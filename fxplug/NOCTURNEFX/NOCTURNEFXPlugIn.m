@@ -9,10 +9,31 @@
 #import <dispatch/dispatch.h>
 
 static const UInt32 kNOCTURNEQualityParameter = 1001;
+static const UInt32 kNOCTURNEEdgeFeatherParameter = 1002;
 
 typedef struct {
     double quality;
+    double edgeFeather;
 } NOCTURNEPluginState;
+
+// Reuse Vision's request and serialize access. FxPlug can render frames on
+// multiple threads; a single request must not be mutated concurrently.
+static VNGeneratePersonSegmentationRequest *NOCTURNESegmentationRequest(void) {
+    static VNGeneratePersonSegmentationRequest *request = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        request = [VNGeneratePersonSegmentationRequest new];
+        request.outputPixelFormat = kCVPixelFormatType_OneComponent8;
+    });
+    return request;
+}
+
+static NSLock *NOCTURNESegmentationLock(void) {
+    static NSLock *lock = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{ lock = [NSLock new]; });
+    return lock;
+}
 
 static NSError *NOCTURNEError(NSInteger code, NSString *description) {
     return [NSError errorWithDomain:FxPlugErrorDomain
@@ -63,18 +84,33 @@ static CIContext *NOCTURNEImageContext(void) {
         return NO;
     }
 
-    BOOL added = [parameterAPI addFloatSliderWithName:@"Matte Quality"
+    BOOL added = [parameterAPI addFloatSliderWithName:@"Matte Quality (Fast to Accurate)"
                                            parameterID:kNOCTURNEQualityParameter
-                                           defaultValue:1.0
+                                           defaultValue:0.0
                                            parameterMin:0.0
                                            parameterMax:2.0
                                                 sliderMin:0.0
                                                 sliderMax:2.0
                                                     delta:1.0
                                            parameterFlags:kFxParameterFlag_DEFAULT];
+    if (!added) {
+        if (error) *error = NOCTURNEError(kFxError_InvalidParameter,
+                                          @"NOCTURNE could not create the Matte Quality control.");
+        return NO;
+    }
+
+    added = [parameterAPI addFloatSliderWithName:@"Edge Feather"
+                                      parameterID:kNOCTURNEEdgeFeatherParameter
+                                      defaultValue:0.75
+                                      parameterMin:0.0
+                                      parameterMax:4.0
+                                           sliderMin:0.0
+                                           sliderMax:4.0
+                                               delta:0.1
+                                      parameterFlags:kFxParameterFlag_DEFAULT];
     if (!added && error) {
         *error = NOCTURNEError(kFxError_InvalidParameter,
-                               @"NOCTURNE could not create the Matte Quality control.");
+                               @"NOCTURNE could not create the Edge Feather control.");
     }
     return added;
 }
@@ -91,12 +127,19 @@ static CIContext *NOCTURNEImageContext(void) {
         return NO;
     }
 
-    double quality = 1.0;
+    double quality = 0.0;
+    double edgeFeather = 0.75;
     [parameterAPI getFloatValue:&quality
                  fromParameter:kNOCTURNEQualityParameter
                         atTime:renderTime];
+    [parameterAPI getFloatValue:&edgeFeather
+                 fromParameter:kNOCTURNEEdgeFeatherParameter
+                        atTime:renderTime];
 
-    NOCTURNEPluginState state = { .quality = fmin(2.0, fmax(0.0, quality)) };
+    NOCTURNEPluginState state = {
+        .quality = fmin(2.0, fmax(0.0, quality)),
+        .edgeFeather = fmin(4.0, fmax(0.0, edgeFeather))
+    };
     *pluginState = [NSData dataWithBytes:&state length:sizeof(state)];
     return (*pluginState != nil);
 }
@@ -152,11 +195,10 @@ static CIContext *NOCTURNEImageContext(void) {
         return NO;
     }
 
-    NOCTURNEPluginState state = { .quality = 1.0 };
+    NOCTURNEPluginState state = { .quality = 0.0, .edgeFeather = 0.75 };
     [pluginState getBytes:&state length:sizeof(state)];
 
-    VNGeneratePersonSegmentationRequest *request = [VNGeneratePersonSegmentationRequest new];
-    request.outputPixelFormat = kCVPixelFormatType_OneComponent8;
+    VNGeneratePersonSegmentationRequest *request = NOCTURNESegmentationRequest();
     if (state.quality < 0.5) {
         request.qualityLevel = VNGeneratePersonSegmentationRequestQualityLevelFast;
     } else if (state.quality > 1.5) {
@@ -172,13 +214,17 @@ static CIContext *NOCTURNEImageContext(void) {
     VNImageRequestHandler *handler =
         [[VNImageRequestHandler alloc] initWithCIImage:visionInput options:@{}];
     NSError *visionError = nil;
-    if (![handler performRequests:@[request] error:&visionError]) {
+    [NOCTURNESegmentationLock() lock];
+    BOOL visionSucceeded = [handler performRequests:@[request] error:&visionError];
+    CVPixelBufferRef maskBuffer = visionSucceeded ? request.results.firstObject.pixelBuffer : NULL;
+    [NOCTURNESegmentationLock() unlock];
+    if (!visionSucceeded) {
         if (outError) *outError = NOCTURNEError(kFxError_ThirdPartyDeveloperStart + 21,
                                                 visionError.localizedDescription);
         return NO;
     }
 
-    CVPixelBufferRef maskBuffer = request.results.firstObject.pixelBuffer;
+    
     if (!maskBuffer) {
         if (outError) *outError = NOCTURNEError(kFxError_ThirdPartyDeveloperStart + 22,
                                                 @"Vision did not return a person matte for this frame.");
@@ -209,6 +255,16 @@ static CIContext *NOCTURNEImageContext(void) {
         extent.size.height / mask.extent.size.height);
     mask = [[mask imageByApplyingTransform:maskTransform]
             imageByCroppingToRect:extent];
+
+    // A small, adjustable blur softens the segmentation boundary. Keep the
+    // radius deliberately low so hair and clothing edges are not washed out.
+    if (state.edgeFeather > 0.01) {
+        CIFilter *feather = [CIFilter filterWithName:@"CIGaussianBlur"];
+        [feather setValue:mask forKey:kCIInputImageKey];
+        [feather setValue:@(state.edgeFeather) forKey:kCIInputRadiusKey];
+        CIImage *softMask = feather.outputImage;
+        if (softMask) mask = [softMask imageByCroppingToRect:extent];
+    }
 
     CIImage *transparent = [[CIImage imageWithColor:[CIColor colorWithRed:0 green:0 blue:0 alpha:0]]
                             imageByCroppingToRect:extent];
