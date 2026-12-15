@@ -35,11 +35,12 @@ developer workflow will create and package the Final Cut Pro Effect template.
 ## Current implementation and limitations
 
 - Native FxPlug 4 filter using Vision person segmentation.
-- Fast / Balanced / Accurate matte quality parameter.
+- Fast / Balanced / Accurate Vision person-segmentation quality control, with Fast selected by default for Intel Macs.
+- Adjustable Edge Feather control for softening the matte boundary.
+- Reuses a serialized Vision segmentation request across frames to reduce per-frame setup overhead and avoid concurrent request mutation.
 - Transparent alpha cutout output.
 - Intel x86_64 target with macOS 13.0 deployment minimum.
-- Background replacement, edge refinement, and the full intended inspector
-  controls are not implemented yet.
+- The first pass segments all visible people together; individual click-to-select, add/subtract brush points, temporal subject tracking, hair-specific refinement, and background replacement remain planned.
 - Final Cut Pro template packaging and validation are not complete.
 - The effect is not considered finished until it is tested in Final Cut Pro
   10.8.1 on Intel macOS 13.7.
