@@ -65,6 +65,17 @@ jobs:
             file /tmp/nocturne_arch_check.o | grep -q 'x86_64'
 
       - run:
+          name: Build and test native matting core
+          command: |
+            if [ -f fxplug/NOCTURNEMattingCore/Package.swift ]; then
+              cd fxplug/NOCTURNEMattingCore
+              swift build -v
+              swift test -v
+            else
+              echo "Native matting core package not present on this branch; skipping."
+            fi
+
+      - run:
           name: Validate native build scripts
           command: |
             if [ -f fxplug/NOCTURNEFX/build-intel.sh ]; then
