@@ -70,6 +70,9 @@ jobs:
           grep -q '<FxTileableEffect>' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.h
           grep -q 'VNGeneratePersonSegmentationRequest' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
           grep -q 'CIBlendWithMask' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
+          grep -q 'Edge Feather' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
+          grep -q 'NOCTURNESegmentationRequest' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
+          grep -q 'CIGaussianBlur' fxplug/NOCTURNEFX/NOCTURNEFXPlugIn.m
           grep -q '<key>Protocol</key><string>PROXPCProtocol</string>' fxplug/NOCTURNEFX/Info-XPCService.plist
           grep -q '<key>RunLoopType</key><string>_NSApplication</string>' fxplug/NOCTURNEFX/Info-XPCService.plist
           python3 - <<'PY'
