@@ -217,6 +217,7 @@ static CIContext *NOCTURNEImageContext(void) {
     }
     BOOL visionSucceeded = [handler performRequests:@[request] error:&visionError];
     CVPixelBufferRef maskBuffer = visionSucceeded ? request.results.firstObject.pixelBuffer : NULL;
+    if (maskBuffer) CVPixelBufferRetain(maskBuffer);
     [NOCTURNESegmentationLock() unlock];
     if (!visionSucceeded) {
         if (outError) *outError = NOCTURNEError(kFxError_ThirdPartyDeveloperStart + 21,
@@ -243,6 +244,7 @@ static CIContext *NOCTURNEImageContext(void) {
     if (ownsSourceColorSpace) CGColorSpaceRelease(sourceColorSpace);
 
     CIImage *mask = [CIImage imageWithCVPixelBuffer:maskBuffer];
+    CVPixelBufferRelease(maskBuffer);
     CGRect extent = source.extent;
     if (CGRectIsEmpty(extent)) {
         if (outError) *outError = NOCTURNEError(kFxError_InvalidParameter,
