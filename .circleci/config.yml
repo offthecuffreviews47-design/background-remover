@@ -1,0 +1,85 @@
+version: 2.1
+
+# NOCTURNE Background Remover
+# CI validates the Python application and checks that the Intel x86_64
+# compiler target remains available. The hosted macOS executor is Apple
+# Silicon; this is NOT a substitute for a final test on the user's Intel Mac.
+jobs:
+  validate-and-test:
+    macos:
+      xcode: "15.4.0"
+    resource_class: m4pro.medium
+    environment:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+      PYTHONUNBUFFERED: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - checkout
+
+      - run:
+          name: Show build environment
+          command: |
+            sw_vers
+            xcodebuild -version
+            clang --version
+            uname -m
+
+      - run:
+          name: Ensure Python 3.11 is available
+          command: |
+            if ! command -v python3.11 >/dev/null 2>&1; then
+              brew install python@3.11
+            fi
+            python3.11 --version
+
+      - run:
+          name: Install project and test dependencies
+          command: |
+            python3.11 -m venv .venv
+            source .venv/bin/activate
+            python -m pip install --upgrade pip
+            if [ -f pyproject.toml ]; then
+              python -m pip install -e .
+            fi
+            python -m pip install pytest
+
+      - run:
+          name: Validate Python source and run tests
+          command: |
+            source .venv/bin/activate
+            if [ -d src ]; then
+              python -m compileall -q src
+            fi
+            if [ -d tests ]; then
+              python -m pytest -q
+            else
+              echo "No tests directory exists yet; source compilation completed."
+            fi
+
+      - run:
+          name: Verify Intel x86_64 compiler target
+          command: |
+            printf 'int nocturne_intel_arch_check(void) { return 13; }\n' > /tmp/nocturne_arch_check.c
+            clang -arch x86_64 -mmacosx-version-min=13.0 -c /tmp/nocturne_arch_check.c -o /tmp/nocturne_arch_check.o
+            file /tmp/nocturne_arch_check.o
+            file /tmp/nocturne_arch_check.o | grep -q 'x86_64'
+
+      - run:
+          name: Validate native build scripts
+          command: |
+            if [ -f fxplug/NOCTURNEFX/build-intel.sh ]; then
+              bash -n fxplug/NOCTURNEFX/build-intel.sh
+            fi
+            if [ -f fxplug/NOCTURNEFX/package-intel.sh ]; then
+              bash -n fxplug/NOCTURNEFX/package-intel.sh
+            fi
+            if [ -d /Library/Developer/SDKs/FxPlug.sdk ] && [ -d /Library/Developer/Frameworks/FxPlug.framework ]; then
+              echo "FxPlug SDK detected; native plugin compilation can be enabled in a dedicated SDK-equipped runner."
+            else
+              echo "FxPlug SDK not installed on this hosted runner; native FxPlug compilation is intentionally skipped."
+            fi
+
+workflows:
+  nocturne-background-remover:
+    jobs:
+      - validate-and-test
