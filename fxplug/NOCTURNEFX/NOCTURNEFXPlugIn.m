@@ -109,7 +109,7 @@ static CIContext *NOCTURNEImageContext(void) {
 
     added = [parameterAPI addFloatSliderWithName:@"Edge Feather"
                                       parameterID:kNOCTURNEEdgeFeatherParameter
-                                      defaultValue:0.75
+                                      defaultValue:0.25
                                       parameterMin:0.0
                                       parameterMax:4.0
                                            sliderMin:0.0
