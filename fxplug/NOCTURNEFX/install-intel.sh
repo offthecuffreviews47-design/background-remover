@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 OUT="$ROOT/build/fxplug-intel"
-PKG="$OUT/NOCTURNE-FX-Intel.pkg"
+PKG="$OUT/NOCTURNE-BG-REMOVER-Intel.pkg"
 PLUGIN_BUNDLE_ID="com.nocturnefx.backgroundremover.xpc"
 
 # Earlier installer/build attempts may leave root-owned files in this generated
@@ -30,7 +30,7 @@ sudo /usr/sbin/installer -pkg "$PKG" -target /
 
 echo "===== 4/4 VERIFY USER REGISTRATION ====="
 if ! /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_BUNDLE_ID"; then
-  echo "NOCTURNE FX is not present in this user's FxPlug registration list." >&2
+  echo "NOCTURNE BG REMOVER is not present in this user's FxPlug registration list." >&2
   echo "===== POSTINSTALL DIAGNOSTICS =====" >&2
   if [[ -f /var/log/nocturne-fx-install.log ]]; then
     sudo /bin/cat /var/log/nocturne-fx-install.log >&2
@@ -42,8 +42,8 @@ if ! /usr/bin/pluginkit -m -v -p FxPlug | /usr/bin/grep -F "$PLUGIN_BUNDLE_ID"; 
 fi
 
 echo
-echo "SUCCESS: NOCTURNE FX is registered with macOS PlugInKit."
+echo "SUCCESS: NOCTURNE BG REMOVER is registered with macOS PlugInKit."
 echo "Open Motion 5.8 and look in the Filters library for:"
-echo "  NOCTURNE FX: Background Remover"
+echo "  NOCTURNE BG REMOVER"
 echo
 echo "Do not create a Final Cut Pro template yet. First confirm that the filter appears in Motion."
