@@ -19,7 +19,7 @@ fi
 
 mkdir -p "$OUT_DIR"
 plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
-# Validate the exact static-registration schema Motion reads from the XPC plist.
+# Validate the FxPlug 4 static-registration schema used by Motion.
 python3 - "$SERVICE/Contents/Info.plist" <<'PY'
 import plistlib
 import sys
@@ -34,18 +34,18 @@ if len(groups) != 1 or len(plugins) != 1:
 
 group_uuid = groups[0]["uuid"]
 plugin = plugins[0]
-required = {"className", "displayName", "infoString", "groupUUID", "plugInUUID", "protocolNames", "version"}
+required = {"className", "displayName", "infoString", "group", "uuid", "protocolNames", "version"}
 missing = required.difference(plugin)
 if missing:
     raise SystemExit("FxPlug registration entry is missing: " + ", ".join(sorted(missing)))
-if plugin["groupUUID"] != group_uuid:
-    raise SystemExit("FxPlug filter groupUUID does not match its ProPlugPlugInGroupList uuid.")
-if plugin["plugInUUID"] == group_uuid:
+if plugin["group"] != group_uuid:
+    raise SystemExit("FxPlug filter group does not match its ProPlugPlugInGroupList uuid.")
+if plugin["uuid"] == group_uuid:
     raise SystemExit("FxPlug filter UUID must be distinct from its group UUID.")
 if plugin["className"] != "NOCTURNEFXPlugIn" or plugin["protocolNames"] != ["FxFilter"]:
     raise SystemExit("FxPlug filter class/protocol metadata does not match the implementation.")
-if "uuid" in plugin or "group" in plugin:
-    raise SystemExit("Deprecated/incorrect UUID keys found in ProPlugPlugInList.")
+if "groupUUID" in plugin or "plugInUUID" in plugin:
+    raise SystemExit("Unsupported UUID key names found in ProPlugPlugInList.")
 print("FxPlug static registration metadata validated.")
 PY
 # Keep the filter UUID visible to the CI packaging metadata audit.
@@ -77,6 +77,7 @@ PLUGIN_CANDIDATES=(
   "/Applications/NOCTURNE BG REMOVER.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
   "/Applications/NOCTURNE BG REMOVER.localized/NOCTURNE BG REMOVER.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 )
+
 PLUGIN=""
 
 LOG="/var/log/nocturne-fx-install.log"
@@ -101,9 +102,6 @@ if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "log
   exit 0
 fi
 
-# Apple requires the FxPlug wrapper application to be launched once so
-# Launch Services can register the embedded plug-in with PlugInKit. Calling
-# pluginkit -a on the nested service alone is not a substitute for this step.
 APP_PATH="${PLUGIN%/Contents/PlugIns/*}"
 CONSOLE_UID="$(/usr/bin/id -u "$CONSOLE_USER")"
 echo "Launching wrapper application once for FxPlug registration: $APP_PATH"
@@ -112,8 +110,6 @@ if [[ ! -d "$APP_PATH" || ! -x "$APP_PATH/Contents/MacOS/NOCTURNEFXHost" ]]; the
 else
   if /bin/launchctl asuser "$CONSOLE_UID" /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/open -a "$APP_PATH"; then
     echo "Wrapper application launch requested in the logged-in user's GUI session."
-    # Give Launch Services time to process the application launch and register
-    # the embedded FxPlug service before checking PlugInKit.
     /bin/sleep 3
   else
     echo "ERROR: Could not launch the wrapper application in the logged-in user's GUI session."
@@ -134,15 +130,10 @@ if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug 2>/dev
 else
   echo "ERROR: NOCTURNE BG REMOVER FxPlug service is not registered for $CONSOLE_USER."
 fi
-# Do not roll back the app installation if PlugInKit registration needs diagnosis.
 exit 0
 POSTINSTALL
 chmod 755 "$SCRIPTS/postinstall"
 
-# pkgbuild detects .app, .pluginkit and framework bundles as relocatable
-# components by default. Installer can then silently relocate/skip a nested
-# bundle, leaving the receipt populated while the expected /Applications path
-# is empty. Analyze the payload and explicitly disable bundle relocation.
 pkgbuild --analyze --root "$STAGE" "$COMPONENTS"
 i=0
 while /usr/libexec/PlistBuddy -c "Print :$i:RootRelativeBundlePath" "$COMPONENTS" >/dev/null 2>&1; do
