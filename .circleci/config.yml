@@ -83,8 +83,13 @@ jobs:
             FRAMEWORKS_ROOT="${FXPLUG_FRAMEWORKS_ROOT:-/Library/Developer/Frameworks}"
             if [ -n "${FXPLUG_SDK_ARCHIVE_URL:-}" ]; then
               : "${FXPLUG_SDK_ARCHIVE_SHA256:?Set FXPLUG_SDK_ARCHIVE_SHA256 with the archive checksum}"
+              : "${FXPLUG_SDK_DOWNLOAD_TOKEN:?Set FXPLUG_SDK_DOWNLOAD_TOKEN in CircleCI to a read-only GitHub token}"
               mkdir -p /tmp/nocturne-fxplug-sdk
-              curl --fail --location --silent --show-error "$FXPLUG_SDK_ARCHIVE_URL" -o /tmp/nocturne-fxplug-sdk.tar.gz
+              curl --fail --location --silent --show-error \
+                --header "Accept: application/vnd.github.raw" \
+                --header "Authorization: Bearer ${FXPLUG_SDK_DOWNLOAD_TOKEN}" \
+                "$FXPLUG_SDK_ARCHIVE_URL" \
+                -o /tmp/nocturne-fxplug-sdk.tar.gz
               echo "$FXPLUG_SDK_ARCHIVE_SHA256  /tmp/nocturne-fxplug-sdk.tar.gz" | shasum -a 256 -c -
               tar -xzf /tmp/nocturne-fxplug-sdk.tar.gz -C /tmp/nocturne-fxplug-sdk
               SDK_ROOT="/tmp/nocturne-fxplug-sdk/FxPlug.sdk"
