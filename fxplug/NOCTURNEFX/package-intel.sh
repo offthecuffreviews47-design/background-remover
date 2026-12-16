@@ -71,18 +71,29 @@ cat > "$SCRIPTS/postinstall" <<'POSTINSTALL'
 #!/bin/bash
 set -euo pipefail
 
-PLUGIN="/Applications/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 PLUGIN_BUNDLE_ID="com.nocturnefx.backgroundremover.xpc"
 CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console)"
+PLUGIN_CANDIDATES=(
+  "/Applications/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
+  "/Applications/NOCTURNE FX.localized/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
+)
+PLUGIN=""
 
 LOG="/var/log/nocturne-fx-install.log"
 exec >>"$LOG" 2>&1
 echo "===== NOCTURNE FX postinstall $(/bin/date) ====="
 echo "Console user: $CONSOLE_USER"
-echo "Plugin path: $PLUGIN"
+for candidate in "${PLUGIN_CANDIDATES[@]}"; do
+  if [[ -d "$candidate" ]]; then
+    PLUGIN="$candidate"
+    break
+  fi
+done
+echo "Plugin path: ${PLUGIN:-not found}"
 
-if [[ ! -d "$PLUGIN" ]]; then
-  echo "ERROR: NOCTURNE FxPlug service was not installed at: $PLUGIN"
+if [[ -z "$PLUGIN" ]]; then
+  echo "ERROR: NOCTURNE FxPlug service was not found in any expected application path."
+  printf 'Checked: %s\\n' "${PLUGIN_CANDIDATES[@]}"
   exit 0
 fi
 if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "loginwindow" ]]; then
