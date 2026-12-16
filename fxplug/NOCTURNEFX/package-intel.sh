@@ -2,9 +2,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="${FXPLUG_APP_PATH:-$ROOT/build/fxplug-intel/NOCTURNE FX.app}"
+APP="${FXPLUG_APP_PATH:-$ROOT/build/fxplug-intel/NOCTURNE BG REMOVER.app}"
 OUT_DIR="${1:-$ROOT/build/fxplug-intel}"
-PKG="$OUT_DIR/NOCTURNE-FX-Intel.pkg"
+PKG="$OUT_DIR/NOCTURNE-BG-REMOVER-Intel.pkg"
 SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 SERVICE_BIN="$SERVICE/Contents/MacOS/NOCTURNEFXService"
 STAGE="$OUT_DIR/pkg-root"
@@ -65,7 +65,7 @@ printf '%s\n' "$LINKS" | grep -q '@rpath/PluginManager.framework/Versions/B/Plug
 
 rm -rf "$STAGE" "$SCRIPTS" "$COMPONENTS"
 mkdir -p "$STAGE/Applications" "$SCRIPTS"
-ditto "$APP" "$STAGE/Applications/NOCTURNE FX.app"
+ditto "$APP" "$STAGE/Applications/NOCTURNE BG REMOVER.app"
 
 cat > "$SCRIPTS/postinstall" <<'POSTINSTALL'
 #!/bin/bash
@@ -74,14 +74,14 @@ set -euo pipefail
 PLUGIN_BUNDLE_ID="com.nocturnefx.backgroundremover.xpc"
 CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console)"
 PLUGIN_CANDIDATES=(
-  "/Applications/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
-  "/Applications/NOCTURNE FX.localized/NOCTURNE FX.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
+  "/Applications/NOCTURNE BG REMOVER.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
+  "/Applications/NOCTURNE BG REMOVER.localized/NOCTURNE BG REMOVER.app/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 )
 PLUGIN=""
 
 LOG="/var/log/nocturne-fx-install.log"
 exec >>"$LOG" 2>&1
-echo "===== NOCTURNE FX postinstall $(/bin/date) ====="
+echo "===== NOCTURNE BG REMOVER postinstall $(/bin/date) ====="
 echo "Console user: $CONSOLE_USER"
 for candidate in "${PLUGIN_CANDIDATES[@]}"; do
   if [[ -d "$candidate" ]]; then
@@ -92,12 +92,12 @@ done
 echo "Plugin path: ${PLUGIN:-not found}"
 
 if [[ -z "$PLUGIN" ]]; then
-  echo "ERROR: NOCTURNE FxPlug service was not found in any expected application path."
+  echo "ERROR: NOCTURNE BG REMOVER FxPlug service was not found in any expected application path."
   printf 'Checked: %s\\n' "${PLUGIN_CANDIDATES[@]}"
   exit 0
 fi
 if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "loginwindow" ]]; then
-  echo "ERROR: No logged-in desktop user is available to register NOCTURNE FX."
+  echo "ERROR: No logged-in desktop user is available to register NOCTURNE BG REMOVER."
   exit 0
 fi
 
@@ -132,7 +132,7 @@ echo "Current FxPlug registrations for $CONSOLE_USER:"
 if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug 2>/dev/null | /usr/bin/grep -F "$PLUGIN_BUNDLE_ID" >/dev/null; then
   echo "SUCCESS: NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_BUNDLE_ID"
 else
-  echo "ERROR: NOCTURNE FxPlug service is not registered for $CONSOLE_USER."
+  echo "ERROR: NOCTURNE BG REMOVER FxPlug service is not registered for $CONSOLE_USER."
 fi
 # Do not roll back the app installation if PlugInKit registration needs diagnosis.
 exit 0
