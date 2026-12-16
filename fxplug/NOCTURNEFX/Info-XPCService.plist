@@ -9,8 +9,8 @@
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>NOCTURNEFXService</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>0.2.1</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>PlugInKit</key>
     <dict>
@@ -38,12 +38,12 @@
         <dict>
             <key>className</key><string>NOCTURNEFXPlugIn</string>
             <key>displayName</key><string>NOCTURNE BG REMOVER</string>
-            <key>groupUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
+            <key>group</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
             <key>infoString</key><string>AI person cutout with transparent output</string>
-            <key>plugInUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
+            <key>uuid</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
             <key>protocolNames</key>
             <array><string>FxFilter</string></array>
-            <key>version</key><integer>2</integer>
+            <key>version</key><string>0.2.1</string>
         </dict>
     </array>
     <key>XPCService</key>
