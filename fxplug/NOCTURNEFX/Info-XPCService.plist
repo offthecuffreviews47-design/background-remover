@@ -9,8 +9,8 @@
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>NOCTURNEFXService</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.2.0</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>PlugInKit</key>
     <dict>
@@ -43,7 +43,7 @@
             <key>plugInUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
             <key>protocolNames</key>
             <array><string>FxFilter</string></array>
-            <key>version</key><integer>1</integer>
+            <key>version</key><integer>2</integer>
         </dict>
     </array>
     <key>XPCService</key>
