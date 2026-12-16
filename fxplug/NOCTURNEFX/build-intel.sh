@@ -7,7 +7,7 @@ FX_FRAMEWORKS="${FXPLUG_FRAMEWORKS_ROOT:-/Library/Developer/Frameworks}"
 MACOS_SDK="$(xcrun --sdk macosx --show-sdk-path)"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
 OUT="${1:-$ROOT/build/fxplug-intel}"
-APP="$OUT/NOCTURNE FX.app"
+APP="$OUT/NOCTURNE BG REMOVER.app"
 SERVICE="$APP/Contents/PlugIns/NOCTURNEFXService.pluginkit"
 
 mkdir -p "$OUT"
@@ -92,7 +92,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>NOCTURNEFXHost</string>
   <key>CFBundleIdentifier</key><string>com.nocturnefx.backgroundremover</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>NOCTURNE FX</string>
+  <key>CFBundleName</key><string>NOCTURNE BG REMOVER</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
