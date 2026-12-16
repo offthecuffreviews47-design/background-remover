@@ -121,6 +121,17 @@ clang -arch x86_64 -mmacosx-version-min="$DEPLOYMENT_TARGET" -isysroot "$MACOS_S
 /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist" >/dev/null
 plutil -lint "$APP/Contents/Info.plist" "$SERVICE/Contents/Info.plist"
 
+# Match FxPlug's Xcode "Sign to Run Locally" behavior for this development
+# build. Sign edited embedded frameworks first, then the XPC service with its
+# base development entitlement, and finally the wrapper app.
+SIGN_IDENTITY="-"
+XPC_ENTITLEMENTS="$ROOT/fxplug/NOCTURNEFX/NOCTURNEFXService.entitlements"
+codesign --force --sign "$SIGN_IDENTITY" "$SERVICE/Contents/Frameworks/FxPlug.framework"
+codesign --force --sign "$SIGN_IDENTITY" "$SERVICE/Contents/Frameworks/PluginManager.framework"
+codesign --force --sign "$SIGN_IDENTITY" --entitlements "$XPC_ENTITLEMENTS" "$SERVICE"
+codesign --force --sign "$SIGN_IDENTITY" "$APP"
+codesign --verify --deep --strict "$APP"
+
 echo "Built Intel FxPlug PlugInKit bundle:"
 echo "$SERVICE"
 file "$SERVICE/Contents/MacOS/NOCTURNEFXService"
