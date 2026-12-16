@@ -9,8 +9,8 @@
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>NOCTURNEFXService</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>0.2.1</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.2.2</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>PlugInKit</key>
     <dict>
@@ -43,14 +43,14 @@
             <key>uuid</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
             <key>protocolNames</key>
             <array><string>FxFilter</string></array>
-            <key>version</key><string>0.2.1</string>
+            <key>version</key><string>0.2.2</string>
         </dict>
     </array>
     <key>XPCService</key>
     <dict>
         <key>ServiceType</key><string>Application</string>
         <key>JoinExistingSession</key><true/>
-        <key>RunLoopType</key><string>_NSApplication</string>
+        <key>RunLoopType</key><string>NSRunLoop</string>
         <key>_AdditionalSubServices</key>
         <dict><key>viewbridge</key><true/></dict>
     </dict>
