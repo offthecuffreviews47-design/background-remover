@@ -12,7 +12,7 @@ SCRIPTS="$OUT_DIR/pkg-scripts"
 COMPONENTS="$OUT_DIR/pkg-components.plist"
 
 if [[ ! -d "$APP" || ! -x "$SERVICE_BIN" ]]; then
-  echo "Built NOCTURNE FX app/service not found: $APP" >&2
+  echo "Built NOCTURNE BG REMOVER app/service not found: $APP" >&2
   echo "Run bash fxplug/NOCTURNEFX/build-intel.sh first." >&2
   exit 2
 fi
@@ -130,7 +130,7 @@ fi
 echo "Current FxPlug registrations for $CONSOLE_USER:"
 /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug || echo "ERROR: Could not list user FxPlug registrations."
 if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -m -v -p FxPlug 2>/dev/null | /usr/bin/grep -F "$PLUGIN_BUNDLE_ID" >/dev/null; then
-  echo "SUCCESS: NOCTURNE FX registered for $CONSOLE_USER: $PLUGIN_BUNDLE_ID"
+  echo "SUCCESS: NOCTURNE BG REMOVER registered for $CONSOLE_USER: $PLUGIN_BUNDLE_ID"
 else
   echo "ERROR: NOCTURNE BG REMOVER FxPlug service is not registered for $CONSOLE_USER."
 fi
