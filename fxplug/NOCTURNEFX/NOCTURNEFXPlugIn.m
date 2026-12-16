@@ -8,6 +8,8 @@
 
 #import <dispatch/dispatch.h>
 
+#define NOCTURNE_LOG(fmt, ...) NSLog(@"[NOCTURNE BG REMOVER] " fmt, ##__VA_ARGS__)
+
 static const UInt32 kNOCTURNEQualityParameter = 1001;
 static const UInt32 kNOCTURNEEdgeFeatherParameter = 1002;
 
@@ -59,11 +61,13 @@ static CIContext *NOCTURNEImageContext(void) {
     self = [super init];
     if (self) {
         _apiManager = newApiManager;
+        NOCTURNE_LOG(@"Filter instance initialized; API manager: %@.", newApiManager ? @"present" : @"nil");
     }
     return self;
 }
 
 - (BOOL)properties:(NSDictionary * _Nonnull *)properties error:(NSError * _Nullable *)error {
+    NOCTURNE_LOG(@"Filter properties requested.");
     // Person segmentation needs the complete frame to avoid seams between
     // independently processed FxPlug tiles.
     *properties = @{
@@ -76,9 +80,11 @@ static CIContext *NOCTURNEImageContext(void) {
 }
 
 - (BOOL)addParametersWithError:(NSError **)error {
+    NOCTURNE_LOG(@"Adding filter parameters.");
     id<FxParameterCreationAPI_v5> parameterAPI =
         [self.apiManager apiForProtocol:@protocol(FxParameterCreationAPI_v5)];
     if (!parameterAPI) {
+        NOCTURNE_LOG(@"Parameter creation API unavailable.");
         if (error) *error = NOCTURNEError(kFxError_APIUnavailable,
                                           @"NOCTURNE could not obtain the FxPlug parameter API.");
         return NO;
@@ -112,6 +118,7 @@ static CIContext *NOCTURNEImageContext(void) {
         *error = NOCTURNEError(kFxError_InvalidParameter,
                                @"NOCTURNE could not create the Edge Feather control.");
     }
+    NOCTURNE_LOG(@"Parameter creation finished; success: %@.", added ? @"YES" : @"NO");
     return added;
 }
 
@@ -119,9 +126,12 @@ static CIContext *NOCTURNEImageContext(void) {
              atTime:(CMTime)renderTime
             quality:(FxQuality)qualityLevel
               error:(NSError **)error {
+    static dispatch_once_t stateLogToken;
+    dispatch_once(&stateLogToken, ^{ NOCTURNE_LOG(@"First pluginState request received."); });
     id<FxParameterRetrievalAPI_v6> parameterAPI =
         [self.apiManager apiForProtocol:@protocol(FxParameterRetrievalAPI_v6)];
     if (!parameterAPI) {
+        NOCTURNE_LOG(@"Parameter retrieval API unavailable during pluginState.");
         if (error) *error = NOCTURNEError(kFxError_APIUnavailable,
                                           @"NOCTURNE could not obtain parameter values.");
         return NO;
@@ -181,6 +191,8 @@ static CIContext *NOCTURNEImageContext(void) {
                    pluginState:(NSData *)pluginState
                          atTime:(CMTime)renderTime
                           error:(NSError **)outError {
+    static dispatch_once_t renderLogToken;
+    dispatch_once(&renderLogToken, ^{ NOCTURNE_LOG(@"First renderDestinationImage request received."); });
     if (sourceImages.count == 0 || pluginState.length != sizeof(NOCTURNEPluginState)) {
         if (outError) *outError = NOCTURNEError(kFxError_InvalidParameter,
                                                 @"NOCTURNE received incomplete render state.");
