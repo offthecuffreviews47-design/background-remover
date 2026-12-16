@@ -101,7 +101,26 @@ if [[ -z "$CONSOLE_USER" || "$CONSOLE_USER" == "root" || "$CONSOLE_USER" == "log
   exit 0
 fi
 
-echo "Registering plugin..."
+# Apple requires the FxPlug wrapper application to be launched once so
+# Launch Services can register the embedded plug-in with PlugInKit. Calling
+# pluginkit -a on the nested service alone is not a substitute for this step.
+APP_PATH="${PLUGIN%/Contents/PlugIns/*}"
+CONSOLE_UID="$(/usr/bin/id -u "$CONSOLE_USER")"
+echo "Launching wrapper application once for FxPlug registration: $APP_PATH"
+if [[ ! -d "$APP_PATH" || ! -x "$APP_PATH/Contents/MacOS/NOCTURNEFXHost" ]]; then
+  echo "ERROR: Wrapper application or executable is missing: $APP_PATH"
+else
+  if /bin/launchctl asuser "$CONSOLE_UID" /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/open -a "$APP_PATH"; then
+    echo "Wrapper application launch requested in the logged-in user's GUI session."
+    # Give Launch Services time to process the application launch and register
+    # the embedded FxPlug service before checking PlugInKit.
+    /bin/sleep 3
+  else
+    echo "ERROR: Could not launch the wrapper application in the logged-in user's GUI session."
+  fi
+fi
+
+echo "Registering plugin bundle as an additional diagnostic/fallback step..."
 if /usr/bin/sudo -n -u "$CONSOLE_USER" /usr/bin/pluginkit -a "$PLUGIN"; then
   echo "pluginkit -a completed."
 else
