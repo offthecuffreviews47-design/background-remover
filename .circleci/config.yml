@@ -95,9 +95,26 @@ jobs:
               SDK_ROOT="/tmp/nocturne-fxplug-sdk/FxPlug.sdk"
               FRAMEWORKS_ROOT="/tmp/nocturne-fxplug-sdk/Frameworks"
             fi
-            test -d "$SDK_ROOT"
-            test -d "$FRAMEWORKS_ROOT/FxPlug.framework"
-            test -d "$FRAMEWORKS_ROOT/PluginManager.framework"
+            echo "Checking FxPlug SDK configuration (secret values are never printed)."
+            if [ -n "${FXPLUG_SDK_ARCHIVE_URL:-}" ]; then
+              echo "SDK archive URL: configured"
+              echo "SDK archive checksum: $([ -n "${FXPLUG_SDK_ARCHIVE_SHA256:-}" ] && echo configured || echo MISSING)"
+              echo "SDK download token: $([ -n "${FXPLUG_SDK_DOWNLOAD_TOKEN:-}" ] && echo configured || echo MISSING)"
+            else
+              echo "SDK archive URL: not configured; checking preinstalled SDK paths."
+            fi
+            if [ ! -d "$SDK_ROOT" ]; then
+              echo "ERROR: FxPlug SDK directory not found: $SDK_ROOT" >&2
+              exit 1
+            fi
+            if [ ! -d "$FRAMEWORKS_ROOT/FxPlug.framework" ]; then
+              echo "ERROR: FxPlug.framework not found: $FRAMEWORKS_ROOT/FxPlug.framework" >&2
+              exit 1
+            fi
+            if [ ! -d "$FRAMEWORKS_ROOT/PluginManager.framework" ]; then
+              echo "ERROR: PluginManager.framework not found: $FRAMEWORKS_ROOT/PluginManager.framework" >&2
+              exit 1
+            fi
             echo "FXPLUG_SDK_ROOT=$SDK_ROOT" >> "$BASH_ENV"
             echo "FXPLUG_FRAMEWORKS_ROOT=$FRAMEWORKS_ROOT" >> "$BASH_ENV"
 
