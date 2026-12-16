@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleDisplayName</key><string>NOCTURNE FX XPC Service</string>
+    <key>CFBundleDisplayName</key><string>NOCTURNE BG REMOVER XPC Service</string>
     <key>CFBundleExecutable</key><string>NOCTURNEFXService</string>
     <key>CFBundleIdentifier</key><string>com.nocturnefx.backgroundremover.xpc</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -29,7 +29,7 @@
     <key>ProPlugPlugInGroupList</key>
     <array>
         <dict>
-            <key>groupName</key><string>NOCTURNE FX</string>
+            <key>groupName</key><string>NOCTURNE BG REMOVER</string>
             <key>uuid</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
         </dict>
     </array>
@@ -37,7 +37,7 @@
     <array>
         <dict>
             <key>className</key><string>NOCTURNEFXPlugIn</string>
-            <key>displayName</key><string>NOCTURNE FX::Background Remover</string>
+            <key>displayName</key><string>NOCTURNE BG REMOVER</string>
             <key>groupUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA01</string>
             <key>infoString</key><string>AI person cutout with transparent output</string>
             <key>plugInUUID</key><string>7D2D7B0C-9C2B-4D9D-9A1C-3A55F8CDBA02</string>
