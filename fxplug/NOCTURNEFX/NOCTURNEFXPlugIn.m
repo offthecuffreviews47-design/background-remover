@@ -12,10 +12,12 @@
 
 static const UInt32 kNOCTURNEQualityParameter = 1001;
 static const UInt32 kNOCTURNEEdgeFeatherParameter = 1002;
+static const UInt32 kNOCTURNEEdgeContractionParameter = 1003;
 
 typedef struct {
     double quality;
     double edgeFeather;
+    double edgeContraction;
 } NOCTURNEPluginState;
 
 // Reuse Vision's request and serialize access. FxPlug can render frames on
@@ -25,7 +27,7 @@ static VNGeneratePersonSegmentationRequest *NOCTURNESegmentationRequest(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         request = [VNGeneratePersonSegmentationRequest new];
-        request.outputPixelFormat = kCVPixelFormatType_OneComponent8;
+        request.outputPixelFormat = kCVPixelFormatType_OneComponent32Float;
     });
     return request;
 }
@@ -92,7 +94,7 @@ static CIContext *NOCTURNEImageContext(void) {
 
     BOOL added = [parameterAPI addFloatSliderWithName:@"Matte Quality (Fast to Accurate)"
                                            parameterID:kNOCTURNEQualityParameter
-                                           defaultValue:0.0
+                                           defaultValue:2.0
                                            parameterMin:0.0
                                            parameterMax:2.0
                                                 sliderMin:0.0
@@ -118,6 +120,20 @@ static CIContext *NOCTURNEImageContext(void) {
         *error = NOCTURNEError(kFxError_InvalidParameter,
                                @"NOCTURNE could not create the Edge Feather control.");
     }
+    if (!added) return NO;
+    added = [parameterAPI addFloatSliderWithName:@"Edge Contraction"
+                                      parameterID:kNOCTURNEEdgeContractionParameter
+                                      defaultValue:1.5
+                                      parameterMin:0.0
+                                      parameterMax:8.0
+                                           sliderMin:0.0
+                                           sliderMax:8.0
+                                               delta:0.25
+                                      parameterFlags:kFxParameterFlag_DEFAULT];
+    if (!added && error) {
+        *error = NOCTURNEError(kFxError_InvalidParameter,
+                               @"NOCTURNE could not create the Edge Contraction control.");
+    }
     NOCTURNE_LOG(@"Parameter creation finished; success: %@.", added ? @"YES" : @"NO");
     return added;
 }
@@ -138,17 +154,22 @@ static CIContext *NOCTURNEImageContext(void) {
     }
 
     double quality = 0.0;
-    double edgeFeather = 0.75;
+    double edgeFeather = 0.25;
+    double edgeContraction = 1.5;
     [parameterAPI getFloatValue:&quality
                  fromParameter:kNOCTURNEQualityParameter
                         atTime:renderTime];
     [parameterAPI getFloatValue:&edgeFeather
                  fromParameter:kNOCTURNEEdgeFeatherParameter
                         atTime:renderTime];
+    [parameterAPI getFloatValue:&edgeContraction
+                 fromParameter:kNOCTURNEEdgeContractionParameter
+                        atTime:renderTime];
 
     NOCTURNEPluginState state = {
         .quality = fmin(2.0, fmax(0.0, quality)),
-        .edgeFeather = fmin(4.0, fmax(0.0, edgeFeather))
+        .edgeFeather = fmin(4.0, fmax(0.0, edgeFeather)),
+        .edgeContraction = fmin(8.0, fmax(0.0, edgeContraction))
     };
     *pluginState = [NSData dataWithBytes:&state length:sizeof(state)];
     return (*pluginState != nil);
@@ -207,7 +228,7 @@ static CIContext *NOCTURNEImageContext(void) {
         return NO;
     }
 
-    NOCTURNEPluginState state = { .quality = 0.0, .edgeFeather = 0.75 };
+    NOCTURNEPluginState state = { .quality = 2.0, .edgeFeather = 0.25, .edgeContraction = 1.5 };
     [pluginState getBytes:&state length:sizeof(state)];
 
     VNGeneratePersonSegmentationRequest *request = NOCTURNESegmentationRequest();
@@ -270,8 +291,18 @@ static CIContext *NOCTURNEImageContext(void) {
     mask = [[mask imageByApplyingTransform:maskTransform]
             imageByCroppingToRect:extent];
 
-    // A small, adjustable blur softens the segmentation boundary. Keep the
-    // radius deliberately low so hair and clothing edges are not washed out.
+    // Contract the matte before feathering. This removes low-confidence pixels
+    // at the subject boundary, reducing background/wall bleed-through.
+    if (state.edgeContraction > 0.01) {
+        CIFilter *contract = [CIFilter filterWithName:@"CIMorphologyMinimum"];
+        [contract setValue:mask forKey:kCIInputImageKey];
+        [contract setValue:@(state.edgeContraction) forKey:kCIInputRadiusKey];
+        CIImage *contractedMask = contract.outputImage;
+        if (contractedMask) mask = [contractedMask imageByCroppingToRect:extent];
+    }
+
+    // Keep default feathering subtle; excessive blur makes background pixels
+    // partially visible along the silhouette.
     if (state.edgeFeather > 0.01) {
         CIFilter *feather = [CIFilter filterWithName:@"CIGaussianBlur"];
         [feather setValue:mask forKey:kCIInputImageKey];
