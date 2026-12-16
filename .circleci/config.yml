@@ -129,15 +129,15 @@ jobs:
           command: |
             set -euo pipefail
             bash fxplug/NOCTURNEFX/package-intel.sh
-            ditto -c -k --sequesterRsrc --keepParent "build/fxplug-intel/NOCTURNE FX.app" "build/fxplug-intel/NOCTURNE-FX-Intel-App.zip"
+            ditto -c -k --sequesterRsrc --keepParent "build/fxplug-intel/NOCTURNE BG REMOVER.app" "build/fxplug-intel/NOCTURNE-BG-REMOVER-Intel-App.zip"
 
       - store_artifacts:
-          path: build/fxplug-intel/NOCTURNE-FX-Intel.pkg
-          destination: NOCTURNE-FX-Intel.pkg
+          path: build/fxplug-intel/NOCTURNE-BG-REMOVER-Intel.pkg
+          destination: NOCTURNE-BG-REMOVER-Intel.pkg
 
       - store_artifacts:
-          path: build/fxplug-intel/NOCTURNE-FX-Intel-App.zip
-          destination: NOCTURNE-FX-Intel-App.zip
+          path: build/fxplug-intel/NOCTURNE-BG-REMOVER-Intel-App.zip
+          destination: NOCTURNE-BG-REMOVER-Intel-App.zip
 
 workflows:
   nocturne-background-remover:
